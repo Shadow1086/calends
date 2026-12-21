@@ -211,9 +211,9 @@ export function useWidth<T extends HTMLElement = HTMLDivElement>() {
   return [ref, w] as const;
 }
 
-export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label?: string }) {
+export function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label?: string; disabled?: boolean }) {
   return (
-    <AriaSwitch className="toggle" isSelected={checked} onChange={onChange} aria-label={label}>
+    <AriaSwitch className="toggle" isSelected={checked} isDisabled={disabled} onChange={onChange} aria-label={label}>
       <i />
     </AriaSwitch>
   );
@@ -281,18 +281,21 @@ export function Stepper({
 /** 图片链接输入框：失焦时长链接只显示域名和文件名，聚焦后恢复完整链接可改 */
 export function LinkInput({ value, onFocus, onBlur, ...rest }: Omit<JSX.IntrinsicElements['input'], 'value'> & { value: string }) {
   const [editing, setEditing] = useState(false);
+  // 禁用聚焦中的输入框时浏览器不会派发 blur；同步退出编辑态，避免恢复可用后长链接卡在未简写状态
+  if (editing && rest.disabled) setEditing(false);
+  const active = editing && !rest.disabled;
   const short = shortLink(value);
   const ref = useRef<HTMLInputElement>(null);
   // 窄屏放不下简写时滚到末尾，露出文件名而不是被截掉
   useLayoutEffect(() => {
-    if (!editing && ref.current) ref.current.scrollLeft = ref.current.scrollWidth;
-  }, [editing, short]);
+    if (!active && ref.current) ref.current.scrollLeft = ref.current.scrollWidth;
+  }, [active, short]);
   return (
     <input
       {...rest}
       ref={ref}
-      value={editing ? value : short}
-      title={!editing && short !== value ? value : undefined}
+      value={active ? value : short}
+      title={!active && short !== value ? value : undefined}
       onFocus={(e) => (setEditing(true), onFocus?.(e))}
       onBlur={(e) => (setEditing(false), onBlur?.(e))}
     />
@@ -309,5 +312,37 @@ export function ClearablePreview({ children, label, onClear, disabled }: { child
         <Icon name="x" size={12} />
       </button>
     </span>
+  );
+}
+
+/** 自动增高的行内多行备注输入：默认 1 行高，超长或回车自然换行，左侧标签对齐首行 */
+export function NoteInput({
+  value,
+  onValue,
+  className,
+  ...rest
+}: { value: string; onValue: (value: string) => void } & Omit<JSX.IntrinsicElements['textarea'], 'value' | 'onChange'>) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.height = '0px';
+      el.style.height = `${el.scrollHeight}px`;
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [value]);
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      {...rest}
+      className={className ? `note-input ${className}` : 'note-input'}
+      value={value}
+      onChange={(e) => onValue(e.target.value)}
+    />
   );
 }

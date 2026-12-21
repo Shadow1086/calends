@@ -72,6 +72,7 @@
     "method": "支付方式",
     "purchased": "购买日期",
     "start": "开始日期",
+    "subscriptionStart": "订阅开始日期",
     "region": "地区",
     "trialEnd": "试用截止",
     "end": "到期不续",
@@ -93,12 +94,20 @@
     "iconImage": "图片图标",
     "iconUpload": "上传",
     "iconChange": "更换图标",
-    "iconUploadHelp": "上传 PNG/JPEG/WebP（最大 8 MB），会缩成 128px；也可拖入或粘贴图片",
+    "iconUploadHelp": "上传 PNG/JPEG/WebP（最大 8 MB），会缩成 128px；也可拖入或粘贴图片、图片链接",
     "iconClear": "清除",
     "iconUploadInvalid": "无法使用这张图片：请选择 8 MB 以内的 PNG/JPEG/WebP",
     "iconUploadTooLarge": "图片压缩后仍超过 64 KB：换一张更简单的图片（如透明底 logo）试试",
+    "iconSaving": "保存中…",
+    "iconSavedLocal": "已将在线图标保存到本地",
+    "iconFetchFailed": "无法下载这张在线图标",
+    "iconFetchFallback": "未能保存到本地，已保留原链接",
     "billing": "付费方式",
-    "settlement": "账单与缴费"
+    "settlement": "账单与缴费",
+    "renewal": "续订方式",
+    "originalDue": "原日期",
+    "alignedDue": "按开始日",
+    "manualDue": "当前到期日"
   },
   "share": {
     "none": "自用",
@@ -197,6 +206,8 @@
     "now": "至今",
     "initial": "起始",
     "priceChange": "{date} 调价",
+    "recalculateBilling": "目前仍从{date}起推算扣款。要改为从{start}起算吗？",
+    "savePriceFirst": "这会切换当前阶段，请先保存价格变更。",
     "outsidePayments": "将有 {count} 笔已有扣款落在服务期之外。保留原日期、金额和所属阶段，继续修改？",
     "editPrice": "编辑 {date} 生效的价格",
     "deletePrice": "删除这条调价记录？此前价格将沿用至下次调价。",
@@ -238,7 +249,8 @@
     "sources": "付款来源",
     "addSource": "添加来源",
     "splitOk": "合计 {amount}，与金额一致",
-    "splitLeft": "还差 {amount} 未分配"
+    "splitLeft": "还差 {amount} 未分配",
+    "previewLimit": "预览最多显示 120 期；保存时按实际金额处理。"
   },
   "timeline": {
     "home": "回到今天（也可以在时间线上双击）"
@@ -280,6 +292,15 @@
     "chooseSub": "订阅",
     "priceHint": "金额为 0 表示免费附赠，填写金额则为付费加购。",
     "unlink": "解除关联",
-    "remove": "移除"
+    "remove": "移除",
+    "end": "优惠 / 赠送截止日",
+    "afterEnd": "到期后",
+    "afterStop": "到期结束",
+    "afterFull": "自动转全价",
+    "fullPrice": "恢复全价"
+  },
+  "renewal": {
+    "auto": "自动续订",
+    "manual": "手动续订"
   }
 }

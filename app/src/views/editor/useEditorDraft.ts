@@ -29,18 +29,20 @@ export function useEditorDraft({ sub, state, today, onClose }: { sub: Subscripti
   const [linked, setLinked] = useState<LinkedPlan>(() => draft?.linked ?? EMPTY_LINKED);
   // 历程操作会改写价格；记录操作后的价格，用来判断表单里的价格是否又被手动改过
   const [basePrice, setBasePrice] = useState(draft?.basePrice ?? initialForm.price);
-  const setF = (next: Subscription) => {
+  const setF = (next: Subscription, keepBasePrice = false) => {
     const form = toEditForm(next, today);
     setFRaw(form);
-    setBasePrice(form.price);
+    // 同一阶段只校正日期，表单里尚未保存的调价仍应从今天生效。
+    if (!keepBasePrice) setBasePrice(form.price);
     // Existing history actions can resume or change an end date; keep the status draft aligned.
     if (form.end !== f.end || form.status !== f.status || JSON.stringify(form.stop) !== JSON.stringify(f.stop)) {
       setStop(form.stop || form.end || ['cancelled', 'terminated'].includes(form.status) ? stopForm(form, today, state) : undefined);
     }
   };
   // 改周期（如改成买断）后合同期不再成立时一并清掉，否则字段被隐藏却拦住保存
-  const up = (p: Partial<Subscription>) =>
+  const up = (patch: Partial<Subscription> | ((prev: Subscription) => Partial<Subscription>)) =>
     setFRaw((x) => {
+      const p = typeof patch === 'function' ? patch(x) : patch;
       const next = { ...x, ...p };
       return p.cycle && !('contract' in p) && next.contract && !contractFits(next.contract.term, p.cycle) ? { ...next, contract: undefined } : next;
     });

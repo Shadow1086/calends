@@ -85,6 +85,7 @@
     "method": "Payment method",
     "purchased": "Purchase date",
     "start": "Start date",
+    "subscriptionStart": "Subscription start date",
     "region": "Region",
     "trialEnd": "Trial ends",
     "end": "Ends on",
@@ -106,12 +107,20 @@
     "iconImage": "Image icon",
     "iconUpload": "Upload",
     "iconChange": "Change icon",
-    "iconUploadHelp": "Upload a PNG/JPEG/WebP (up to 8 MB), scaled to 128px; you can also drop or paste an image",
+    "iconUploadHelp": "Upload a PNG/JPEG/WebP (up to 8 MB), scaled to 128px; you can also drop or paste an image or image URL",
     "iconClear": "Clear",
     "iconUploadInvalid": "Can't use this image: choose a PNG/JPEG/WebP up to 8 MB",
     "iconUploadTooLarge": "Image is still over 64 KB after compression: try a simpler one, such as a logo on a transparent background",
+    "iconSaving": "Saving…",
+    "iconSavedLocal": "Saved online icon locally",
+    "iconFetchFailed": "Couldn't download this online icon",
+    "iconFetchFallback": "Couldn't save locally; kept the link",
     "billing": "Payment",
-    "settlement": "Bills & payments"
+    "settlement": "Bills & payments",
+    "renewal": "Renewal",
+    "originalDue": "Original date",
+    "alignedDue": "From start date",
+    "manualDue": "Current expiry"
   },
   "share": {
     "none": "Just me",
@@ -222,6 +231,8 @@
     "now": "now",
     "initial": "Initial",
     "priceChange": "Price change {date}",
+    "recalculateBilling": "Charges are still estimated from {date}. Recalculate them from {start}?",
+    "savePriceFirst": "This would change the current phase. Save the price change first.",
     "outsidePayments": "{count} existing payment(s) will fall outside the service period. Keep their original dates, amounts and phase, and continue?",
     "editPrice": "Edit price effective {date}",
     "deletePrice": "Delete this price point? The preceding price will apply until the next change.",
@@ -263,7 +274,8 @@
     "sources": "Paid with",
     "addSource": "Add source",
     "splitOk": "Adds up to {amount}",
-    "splitLeft": "Remaining to allocate: {amount}"
+    "splitLeft": "Remaining to allocate: {amount}",
+    "previewLimit": "Preview shows up to 120 periods. Saving uses the full amount."
   },
   "timeline": {
     "home": "Back to today (or double-click the timeline)"
@@ -306,6 +318,15 @@
     "chooseSub": "Subscription",
     "priceHint": "Leave at 0 for an included perk, or enter a price for a paid add-on.",
     "unlink": "Unlink",
-    "remove": "Remove"
+    "remove": "Remove",
+    "end": "Promo / gift ends on",
+    "afterEnd": "After expiry",
+    "afterStop": "End subscription",
+    "afterFull": "Switch to full price",
+    "fullPrice": "Full price"
+  },
+  "renewal": {
+    "auto": "Auto-renew",
+    "manual": "Manual"
   }
 }

@@ -31,8 +31,7 @@
     "monday": "Senin",
     "sunday": "Minggu",
     "telemetry": "Statistik penggunaan anonim",
-    "telemetryForcedOff": "Dinonaktifkan untuk instalasi ini",
-    "telemetryNote": "Hanya menghitung penggunaan dan info versi. Langganan, nominal, dan data buku catatan Anda tidak pernah dikumpulkan."
+    "telemetryNote": "Hanya jumlah penggunaan, versi, bahasa, dan metode penerapan yang dicatat."
   },
   "sidebar": {
     "thisMonth": "Bulan ini",
@@ -183,7 +182,10 @@
     "kind": {
       "email": {
         "name": "Email",
-        "help": "Dikirim lewat Cloudflare Email Sending; domain Anda harus terverifikasi di Cloudflare"
+        "help": "Menggunakan Cloudflare Email Sending (binding EMAIL + MAIL_FROM) di Cloudflare, atau variabel lingkungan SMTP_HOST pada instalasi Docker / self-hosted.",
+        "readySmtp": "SMTP sudah dikonfigurasi (pengirim {from}). Klik Uji untuk memverifikasi pengiriman.",
+        "readyCloudflare": "Cloudflare Email Sending sudah dikonfigurasi (pengirim {from}). Klik Uji untuk memverifikasi pengiriman.",
+        "invalid": "Kesalahan konfigurasi email server: {error}"
       },
       "telegram": {
         "chatIdPlaceholder": "ID pengguna atau ID grup Anda",
@@ -224,7 +226,7 @@
       "webhook": {
         "name": "Webhook kustom",
         "header": "Header tambahan",
-        "help": "POST JSON: subject, intro, sections, text, markdown, url"
+        "help": "POST JSON: subject, intro, sections, text, markdown, html, inlineHtml, attachments, url"
       }
     }
   },
@@ -249,7 +251,10 @@
     "revoke": "Keluarkan",
     "revoked": "Dikeluarkan",
     "lastUsed": "Terakhir dipakai {time}",
+    "lastSynced": "Terakhir disinkronkan {time}",
     "addedAt": "Ditambahkan {time}",
+    "confirmRemove": "Hapus?",
+    "removing": "Menghapus",
     "remove": "Hapus",
     "rename": "Ganti nama",
     "removed": "Dihapus",
@@ -276,7 +281,48 @@
     "passwordFoot": "Minimal 8 karakter. Mengubahnya akan mengeluarkan semua perangkat kecuali yang ini.",
     "currentPassword": "Kata sandi saat ini",
     "newPassword": "Kata sandi baru",
-    "confirmPassword": "Konfirmasi kata sandi baru"
+    "confirmPassword": "Konfirmasi kata sandi baru",
+    "apps": {
+      "sectionTitle": "Koneksi perangkat",
+      "foot": "Aplikasi Calends menyinkronkan dengan server ini memakai tokennya sendiri. Token hanya untuk sinkronisasi dan tidak dapat mengakses admin web atau alat AI.",
+      "name": "Nama",
+      "generate": "Buat",
+      "cancel": "Batal",
+      "done": "Selesai",
+      "server": "Server",
+      "token": "Token",
+      "tokenOnce": "Masukkan server dan token di aplikasi Calends. Token hanya ditampilkan sekali; ketuk untuk menyalin.",
+      "copied": "Disalin",
+      "removed": "Dihapus",
+      "entry": "Hubungkan Calends App",
+      "pair": "Hubungkan ponsel",
+      "scan": "Buka aplikasi Calends di ponsel Anda dan pindai kode ini.",
+      "expiresIn": "Kedaluwarsa dalam {time}",
+      "expired": "Kode ini sudah kedaluwarsa",
+      "regenerate": "Kode baru",
+      "manual": "Masukkan kode manual",
+      "backToQr": "Kembali ke kode QR",
+      "manualHint": "Di aplikasi, pilih server Anda sendiri, lalu ketuk untuk menyalin.",
+      "copy": "Salin",
+      "code": "Kode pemasangan",
+      "localHttpWarn": "HTTP mengirim kode pemasangan dan data buku besar tanpa enkripsi. Gunakan hanya di jaringan lokal tepercaya.",
+      "httpsWarn": "Server publik memerlukan HTTPS. Buka server ini melalui HTTPS dan buat kode pemasangan baru.",
+      "connected": "{name} terhubung",
+      "advanced": "Buat token secara manual",
+      "title": "Calends App",
+      "moveToBottom": "Pindah ke bawah",
+      "movedToBottom": "Dipindahkan ke bagian bawah Pengaturan—dapat dibuka kapan saja.",
+      "connectDevice": "Hubungkan perangkat",
+      "pinToTop": "Pindah ke atas",
+      "download": "Unduh aplikasi",
+      "syncDescription": "Sinkronkan buku kas di iPhone dan iPad",
+      "dismiss": "Sembunyikan atau ciutkan",
+      "hideEntry": "Sembunyikan",
+      "hidden": "Koneksi perangkat disembunyikan",
+      "restoreEntry": "Tampilkan lagi koneksi perangkat",
+      "openInApp": "Buka di Calends",
+      "link": "Tautan penyandingan"
+    }
   },
   "cat": {
     "title": "Kategori",
@@ -475,7 +521,52 @@
     "howOther": "Perbarui di tempat Calends diterapkan; tidak bisa diperbarui dari sini.",
     "backup": "Ekspor cadangan terlebih dahulu.",
     "fullNotes": "Catatan rilis lengkap",
-    "allReleases": "Semua rilis"
+    "allReleases": "Semua rilis",
+    "auto": "Pembaruan otomatis",
+    "updating": "Memperbarui…",
+    "rolledBackBadge": "Dikembalikan",
+    "installNow": "Perbarui ke v{version}",
+    "confirm": "Calends akan mencadangkan data, memasang v{version}, dan memulai ulang selama beberapa detik. Lanjutkan?",
+    "confirmOk": "Perbarui sekarang",
+    "building": "Paket rilis masih dibangun. Periksa lagi beberapa menit lagi.",
+    "recheck": "Periksa lagi",
+    "reconnecting": "Memulai ulang Calends… menunggu versi baru merespons.",
+    "reloading": "Diperbarui ke v{version}. Memuat ulang…",
+    "stayOpen": "Layanan akan berhenti sejenak selama pembaruan.",
+    "rolledBack": "Pembaruan ke v{target} gagal. v{from} dipulihkan dengan data tetap utuh.",
+    "updateFailed": "Pembaruan gagal.",
+    "enableInstaller": "Jalankan perintah ini sekali untuk memperbarui dan mengaktifkan pembaruan langsung dari Pengaturan.",
+    "basePathNote": "Instalasi sub-jalur (BASE_PATH) tidak mendukung pembaruan satu klik.",
+    "autoEnabled": "Pembaruan otomatis diaktifkan",
+    "autoDisabled": "Pembaruan otomatis dimatikan",
+    "phase": {
+      "queued": "Menyiapkan pembaruan…",
+      "checking": "Memeriksa manifes rilis…",
+      "verifying": "Memverifikasi tanda tangan…",
+      "downloading": "Mengunduh paket…",
+      "stopping": "Menghentikan layanan…",
+      "backing_up": "Mencadangkan data…",
+      "installing": "Memasang v{version}…",
+      "starting": "Menjalankan versi baru…",
+      "verifying_health": "Memverifikasi versi baru…"
+    },
+    "cfConfig": "Pembaruan Cloudflare",
+    "cfConfigured": "Terkonfigurasi",
+    "cfNotConfigured": "Belum diatur",
+    "cfTitle": "Pengaturan pembaruan Cloudflare",
+    "cfHint": "Izin Workers Scripts: Edit berlaku di tingkat akun Cloudflare. Agar token tidak disimpan di D1, gunakan Worker secret CF_UPDATE_API_TOKEN atau akun khusus lalu cabut setelah pembaruan manual.",
+    "cfAccountId": "Account ID",
+    "cfScriptName": "Nama Worker",
+    "cfToken": "Token API",
+    "cfTokenKept": "Tersimpan (kosongkan untuk mempertahankan)",
+    "cfSave": "Verifikasi dan simpan",
+    "cfSaved": "Pengaturan Cloudflare disimpan",
+    "cfClear": "Hapus",
+    "cfCleared": "Pengaturan Cloudflare dihapus",
+    "cfOpenConfig": "Atur token Cloudflare",
+    "rollbackNow": "Kembalikan ke v{version}",
+    "rollbackConfirm": "Kembalikan trafik Cloudflare Worker ke v{version}?",
+    "rollbackDone": "Dikembalikan ke v{version}. Memuat ulang…"
   },
   "autobackup": {
     "title": "Cadangan otomatis",

@@ -80,6 +80,7 @@
     "method": "Metode pembayaran",
     "purchased": "Tanggal pembelian",
     "start": "Tanggal mulai",
+    "subscriptionStart": "Tanggal mulai langganan",
     "region": "Wilayah",
     "trialEnd": "Uji coba berakhir",
     "end": "Berakhir pada",
@@ -101,12 +102,20 @@
     "iconImage": "Ikon gambar",
     "iconUpload": "Unggah",
     "iconChange": "Ganti ikon",
-    "iconUploadHelp": "Unggah PNG/JPEG/WebP (maks. 8 MB), diperkecil ke 128px; bisa juga seret atau tempel gambar",
+    "iconUploadHelp": "Unggah PNG/JPEG/WebP (maks. 8 MB), diperkecil ke 128px; bisa juga seret atau tempel gambar atau tautan gambar",
     "iconClear": "Hapus",
     "iconUploadInvalid": "Gambar tidak dapat dipakai: pilih PNG/JPEG/WebP maksimal 8 MB",
     "iconUploadTooLarge": "Gambar masih lebih dari 64 KB setelah dikompresi: coba gambar yang lebih sederhana, misalnya logo berlatar transparan",
+    "iconSaving": "Menyimpan…",
+    "iconSavedLocal": "Ikon daring disimpan secara lokal",
+    "iconFetchFailed": "Gagal mengunduh ikon daring ini",
+    "iconFetchFallback": "Gagal menyimpan secara lokal; tautan tetap dipertahankan",
     "billing": "Pembayaran",
-    "settlement": "Tagihan & pembayaran"
+    "settlement": "Tagihan & pembayaran",
+    "renewal": "Perpanjangan",
+    "originalDue": "Tanggal awal",
+    "alignedDue": "Dari tanggal mulai",
+    "manualDue": "Tanggal berakhir saat ini"
   },
   "share": {
     "none": "Hanya saya",
@@ -213,6 +222,8 @@
     "now": "sekarang",
     "initial": "Awal",
     "priceChange": "Perubahan harga {date}",
+    "recalculateBilling": "Tagihan masih dihitung sejak {date}. Hitung ulang mulai {start}?",
+    "savePriceFirst": "Fase saat ini akan berubah. Simpan perubahan harga terlebih dahulu.",
     "outsidePayments": "{count} pembayaran akan berada di luar masa layanan. Lanjutkan dengan tanggal, jumlah, dan tahap asli?",
     "editPrice": "Edit harga berlaku {date}",
     "deletePrice": "Hapus harga ini? Harga sebelumnya berlaku hingga perubahan berikutnya.",
@@ -254,7 +265,8 @@
     "sources": "Dibayar dengan",
     "addSource": "Tambah sumber",
     "splitOk": "Total {amount}, sesuai jumlah",
-    "splitLeft": "Sisa dialokasikan: {amount}"
+    "splitLeft": "Sisa dialokasikan: {amount}",
+    "previewLimit": "Pratinjau menampilkan hingga 120 periode. Penyimpanan menggunakan jumlah penuh."
   },
   "timeline": {
     "home": "Kembali ke hari ini (atau klik dua kali linimasa)"
@@ -296,6 +308,15 @@
     "chooseSub": "Langganan",
     "priceHint": "Biarkan 0 untuk manfaat gratis, atau isi harga untuk tambahan berbayar.",
     "unlink": "Lepas tautan",
-    "remove": "Hapus"
+    "remove": "Hapus",
+    "end": "Akhir promo / bonus",
+    "afterEnd": "Setelah berakhir",
+    "afterStop": "Berakhir",
+    "afterFull": "Lanjut harga normal",
+    "fullPrice": "Harga normal"
+  },
+  "renewal": {
+    "auto": "Otomatis",
+    "manual": "Manual"
   }
 }

@@ -85,6 +85,7 @@
     "method": "Ödeme yöntemi",
     "purchased": "Satın alma tarihi",
     "start": "Başlangıç tarihi",
+    "subscriptionStart": "Abonelik başlangıç tarihi",
     "region": "Bölge",
     "trialEnd": "Deneme bitişi",
     "end": "Bitiş tarihi",
@@ -106,12 +107,20 @@
     "iconImage": "Görsel simge",
     "iconUpload": "Yükle",
     "iconChange": "Simgeyi değiştir",
-    "iconUploadHelp": "PNG/JPEG/WebP yükleyin (en fazla 8 MB), 128 px'e küçültülür; görseli sürükleyip bırakabilir veya yapıştırabilirsiniz",
+    "iconUploadHelp": "PNG/JPEG/WebP yükleyin (en fazla 8 MB), 128 px'e küçültülür; görseli veya görsel bağlantısını sürükleyip bırakabilir ya da yapıştırabilirsiniz",
     "iconClear": "Temizle",
     "iconUploadInvalid": "Bu görsel kullanılamıyor: en fazla 8 MB PNG/JPEG/WebP seçin",
     "iconUploadTooLarge": "Görsel sıkıştırıldıktan sonra hâlâ 64 KB’tan büyük: şeffaf arka planlı bir logo gibi daha sade bir görsel deneyin",
+    "iconSaving": "Kaydediliyor…",
+    "iconSavedLocal": "Çevrimiçi simge yerel olarak kaydedildi",
+    "iconFetchFailed": "Bu çevrimiçi simge indirilemedi",
+    "iconFetchFallback": "Yerel olarak kaydedilemedi; bağlantı korundu",
     "billing": "Ödeme",
-    "settlement": "Faturalar ve ödemeler"
+    "settlement": "Faturalar ve ödemeler",
+    "renewal": "Yenileme",
+    "originalDue": "Önceki tarih",
+    "alignedDue": "Başlangıca göre",
+    "manualDue": "Mevcut bitiş tarihi"
   },
   "share": {
     "none": "Yalnızca ben",
@@ -222,6 +231,8 @@
     "now": "şimdi",
     "initial": "Başlangıç",
     "priceChange": "Fiyat değişikliği {date}",
+    "recalculateBilling": "Ödemeler hâlâ {date} tarihinden itibaren tahmin ediliyor. {start} tarihinden itibaren yeniden hesaplansın mı?",
+    "savePriceFirst": "Geçerli dönem değişecek. Önce fiyat değişikliğini kaydedin.",
     "outsidePayments": "Mevcut {count} ödeme hizmet dönemi dışında kalacak. Özgün tarihleri, tutarları ve aşamayı koruyarak devam edilsin mi?",
     "editPrice": "{date} tarihinden itibaren fiyatı düzenle",
     "deletePrice": "Bu fiyat silinsin mi? Önceki fiyat bir sonraki değişikliğe kadar uygulanır.",
@@ -263,7 +274,8 @@
     "sources": "Ödeme kaynakları",
     "addSource": "Kaynak ekle",
     "splitOk": "Toplam {amount}",
-    "splitLeft": "Dağıtılacak kalan: {amount}"
+    "splitLeft": "Dağıtılacak kalan: {amount}",
+    "previewLimit": "Önizleme en fazla 120 dönemi gösterir. Kaydederken tutarın tamamı kullanılır."
   },
   "timeline": {
     "home": "Bugüne dön (veya zaman çizelgesine çift tıklayın)"
@@ -305,6 +317,15 @@
     "chooseSub": "Abonelik",
     "priceHint": "Dahil avantaj için 0 bırakın, ücretli eklenti için tutar girin.",
     "unlink": "Bağlantıyı kaldır",
-    "remove": "Kaldır"
+    "remove": "Kaldır",
+    "end": "Kampanya bitişi",
+    "afterEnd": "Bitiş sonrası",
+    "afterStop": "Sonlandır",
+    "afterFull": "Tam fiyata geç",
+    "fullPrice": "Tam fiyat"
+  },
+  "renewal": {
+    "auto": "Otomatik",
+    "manual": "Manuel"
   }
 }

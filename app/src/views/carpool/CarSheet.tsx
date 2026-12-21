@@ -7,13 +7,14 @@ import { copyParts } from '../../components/copy.tsx';
 import { chargesBetween, cycleLabel, effectiveStatus, memberDues, nextCharge, isStopped, collectCurrencyOf } from '../../../../shared/billing.ts';
 import { bundleView } from '../../../../shared/bundle.ts';
 import { useRef, useState } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from '../../components/ui-icons.tsx';
 import { carpoolSnapshot } from '../carpool-snapshot.ts';
 import { createPortal } from 'react-dom';
 import { flow, cnDate, cnDateFull, money } from '../../../../shared/format.ts';
+import { filesForReceipt } from '../../../../shared/files.ts';
 import { t } from '../../../../shared/i18n.ts';
 import { tx } from '../../i18n.ts';
-import { chargeBaseOrNaN } from '../../../../shared/fx.ts';
+import { chargeBaseEstimated, chargeBaseOrNaN, chargeKnownEstimated } from '../../../../shared/fx.ts';
 import type { AppState, ShareMember, Subscription } from '../../../../shared/types.ts';
 
 import { FeeRuleFields, perBill } from '../member-fields.tsx';
@@ -247,8 +248,9 @@ export function CarSheet({
                     key="out"
                     items={outs}
                     dateOf={(r) => r.c.date}
-                    head={[t('family.sheet.chargeDate'), t('detail.field.method'), t('proxy.table.charged'), t('proxy.table.cost')]}
+                    head={[t('family.sheet.chargeDate'), t('detail.field.method'), t('detail.charges.head.original'), t('proxy.table.cost')]}
                     yearCells={(ys) => {
+                      const yearApprox = ys.some((r) => chargeKnownEstimated(state, r.c, base));
                       return {
                         second: <YearMethods ids={chargeMethodIds(ys.map((r) => r.c))} state={state} />,
                         orig: copyParts(
@@ -264,7 +266,7 @@ export function CarSheet({
                             ys.map((r) => r.c),
                           ),
                           base,
-                          { direction: -1 },
+                          { direction: -1, approx: yearApprox },
                         ),
                       };
                     }}
@@ -277,9 +279,14 @@ export function CarSheet({
                           {flow(-c.amount, c.currency)}
                         </>
                       ),
-                      base: Number.isFinite(v) ? flow(-v, base) : '—',
+                      base: Number.isFinite(v) ? (chargeBaseEstimated(c, base) ? `≈ ${flow(-v, base)}` : flow(-v, base)) : '—',
                     })}
                     rowKey={({ c }, i) => `${c.date}-${i}`}
+                    rowTitle={({ c }) =>
+                      c.settled && !c.projected && c.settled.currency !== base
+                        ? `${t('proxy.table.charged')} ${flow(-c.settled.amount, c.settled.currency)}`
+                        : c.note
+                    }
                   />
                 ) : (
                   <div className="car-empty">
@@ -318,25 +325,43 @@ export function CarSheet({
                     orig: copyParts(currencyTotals(ys, (r) => r.p, flow)),
                     base: formatTotal(sumTotals(ys.map((r) => convertedTotal(state, r.p.amount, r.p.currency, r.p.date))), base, { direction: 1 }),
                   })}
-                  row={({ m, p, base: v }) => ({
-                    date: <time dateTime={p.date}>{cnDateFull(p.date)}</time>,
-                    // 人员一律用胶囊
-                    second: (
-                      <span className="who-chip">
-                        <MemberAvatar state={state} m={m} size={16} masked={masked} />
-                        <span className={masked ? 'car-private' : undefined} aria-hidden={masked || undefined}>
-                          {m.name || t('family.pool.unnamed')}
+                  row={({ m, p, base: v }) => {
+                    const attached = p.kind === 'receipt' ? filesForReceipt(state.files ?? [], s.id, p.id) : [];
+                    const dup = attached.some((f) => f.dupReceipt);
+                    return {
+                      date: (
+                        <>
+                          <time dateTime={p.date}>{cnDateFull(p.date)}</time>
+                          {attached.length > 0 && (
+                            <span
+                              className={`dt-clip icon-text${dup ? ' dup' : ''}`}
+                              aria-label={t('files.count', { count: attached.length })}
+                              title={dup ? t('files.dupHint') : t('files.count', { count: attached.length })}
+                            >
+                              <Icon name="clip" size={13} />
+                              {attached.length > 1 && <span className="dt-clip-n">{attached.length}</span>}
+                            </span>
+                          )}
+                        </>
+                      ),
+                      // 人员一律用胶囊
+                      second: (
+                        <span className="who-chip">
+                          <MemberAvatar state={state} m={m} size={16} masked={masked} />
+                          <span className={masked ? 'car-private' : undefined} aria-hidden={masked || undefined}>
+                            {m.name || t('family.pool.unnamed')}
+                          </span>
                         </span>
-                      </span>
-                    ),
-                    orig: (
-                      <>
-                        {p.kind === 'refund' && <em className="dt-kind">{t('family.sheet.refund')}</em>}
-                        {flow(p.amount, p.currency)}
-                      </>
-                    ),
-                    base: flow(v, base),
-                  })}
+                      ),
+                      orig: (
+                        <>
+                          {p.kind === 'refund' && <em className="dt-kind">{t('family.sheet.refund')}</em>}
+                          {flow(p.amount, p.currency)}
+                        </>
+                      ),
+                      base: flow(v, base),
+                    };
+                  }}
                   rowKey={({ m, p }, i) => `${m.id}-${p.date}-${i}`}
                   rowTitle={({ p }) => (masked ? undefined : p.note)}
                   onRow={({ m, p }) => (onPayment && p.kind === 'receipt' ? onPayment(m, p.id) : onMember(m))}

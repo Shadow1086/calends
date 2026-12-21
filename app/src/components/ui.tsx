@@ -1,6 +1,6 @@
 import { copyParts } from './copy.tsx';
 import './ui.css';
-import type { ReactNode as ComponentChildren, CSSProperties, HTMLAttributes, JSX } from 'react';
+import type { ReactNode as ComponentChildren, CSSProperties, HTMLAttributes, JSX, Ref } from 'react';
 import { Children } from 'react';
 import { t } from '../../../shared/i18n.ts';
 import { Icon } from './icons.tsx';
@@ -52,17 +52,23 @@ export function Metric({
         {accessory}
       </div>
       <div className={`metric-value ${valueClassName}`} style={valueStyle}>
-        {/* 纯文本数值只在空格处折行：「−¥4,843.18」的符号与数字、「2027年4月10日」都不从中间断开 */}
+        {/* 纯文本数值只在空格处折行：「−¥4,843.18」的符号与数字、「2027年4月10日」都不从中间断开；
+            中日文日期没有空格，在「年」后另给一个折行点（与英文「Nov 19, / 2028」一致），窄列放不下时排成「2028年 / 11月19日」两行，复制的文字不变 */}
         {typeof value === 'string'
-          ? value.split(/( )/).map((part, i) =>
-              part === ' ' || !part ? (
-                part
-              ) : (
-                <span key={i} className="nowrap">
-                  {part}
-                </span>
-              ),
-            )
+          ? value
+              .replace(/(\d年)(?=\d)/g, '$1\u200b')
+              .split(/( |\u200b)/)
+              .map((part, i) =>
+                part === '\u200b' ? (
+                  <wbr key={i} />
+                ) : part === ' ' || !part ? (
+                  part
+                ) : (
+                  <span key={i} className="nowrap">
+                    {part}
+                  </span>
+                ),
+              )
           : value}
       </div>
       {note != null && (
@@ -184,11 +190,13 @@ export function Cell({
   children,
   onClick,
   sub,
+  rowRef,
 }: {
   label: ComponentChildren;
   children?: ComponentChildren;
   onClick?: () => void;
   sub?: ComponentChildren;
+  rowRef?: Ref<HTMLDivElement>;
 }) {
   const inner = (
     <>
@@ -205,6 +213,8 @@ export function Cell({
       <Icon name="right" />
     </button>
   ) : (
-    <div className="cell">{inner}</div>
+    <div className="cell" ref={rowRef}>
+      {inner}
+    </div>
   );
 }

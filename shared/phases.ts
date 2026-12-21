@@ -2,34 +2,39 @@
 import {
   undatedStop,
   addDays,
-  addMonths,
+  alignedHistoryBoundary,
   billingPeriod,
   chargesBetween,
   collectionAnchor,
   contractFits,
+  CURRENCY_CODE,
   currentPhase,
   chargeBefore,
   chargeOfService,
   cycleDays,
   diffDays,
   effectiveStatus,
+  isManual,
   isPostpaid,
   isSeparate,
   isStopped,
+  manualDueOf,
   nextCharge,
   nthCharge,
   paidService,
   pausedFromOf,
   phaseSubs,
+  preserveRenewalHistory,
   settleLegacyEarly,
   setSettlement,
   settleBills,
   priceAt,
   stopBillingPeriod,
   subError,
+  upcomingPhase,
   validDay,
 } from './billing.ts';
-import { bundleView } from './bundle.ts';
+import { bundleView, isFreeBundlePhase } from './bundle.ts';
 import type { BundleLink, Cycle, Payment, Phase, PricePoint, Stop, Subscription, RenewalRules } from './types.ts';
 import { t } from './i18n.ts';
 import { applyFields } from './ledger-edit.ts';
@@ -54,6 +59,7 @@ function fromTop(s: Subscription, start: string): Phase {
   return {
     start,
     billingStart: s.billingStart,
+    renewal: s.renewal,
     chargeLeadDays: s.chargeLeadDays,
     cancelLeadDays: s.cancelLeadDays,
     renewalHistory: s.renewalHistory,
@@ -83,6 +89,7 @@ function phaseToTop(s: Subscription, p: Phase): Subscription {
     phases: undefined,
     start: p.start,
     billingStart: p.billingStart,
+    renewal: p.renewal,
     chargeLeadDays: p.chargeLeadDays,
     cancelLeadDays: p.cancelLeadDays,
     renewalHistory: p.renewalHistory,
@@ -115,6 +122,7 @@ function phaseBase(sub: Subscription): Subscription {
     // 旧版续费规则只属于单段订阅，多段时不能拿来重算某一段
     expires: sub.phases?.length ? undefined : sub.expires,
     billingStart: undefined,
+    renewal: undefined,
     chargeLeadDays: undefined,
     cancelLeadDays: undefined,
     renewalHistory: undefined,
@@ -151,6 +159,7 @@ function mirror(s: Subscription, phases: Phase[]): Subscription {
     billing: last.billing,
     methodId: last.methodId,
     region: last.region,
+    renewal: last.renewal,
     chargeLeadDays: last.chargeLeadDays,
     cancelLeadDays: last.cancelLeadDays,
     renewalHistory: last.renewalHistory,
@@ -486,6 +495,7 @@ export function toEditForm(s: Subscription, today: string): Subscription {
     billing: p.billing,
     methodId: p.methodId,
     region: p.region,
+    renewal: p.renewal,
     chargeLeadDays: p.chargeLeadDays,
     cancelLeadDays: p.cancelLeadDays,
     renewalHistory: p.renewalHistory,
@@ -512,6 +522,7 @@ export function syncPhase(s: Subscription, today: string): Subscription {
     billing: s.billing,
     methodId: s.methodId,
     region: s.region,
+    renewal: s.renewal,
     chargeLeadDays: s.chargeLeadDays,
     cancelLeadDays: s.cancelLeadDays,
     renewalHistory: s.renewalHistory,
@@ -585,6 +596,65 @@ export function movePhaseStart(s: Subscription, start: string, nextStart: string
   return next;
 }
 
+/** 网页更正开始日时只移动推算的扣款。后续阶段沿用的更早锚点可能来自保留原扣款日的升级（即使补差为零）。 */
+export function canShiftPhaseBilling(s: Subscription, start: string): boolean {
+  const phases = phaseSubs(s);
+  const i = phases.findIndex((p) => p.start === start);
+  const p = phases[i];
+  if (!p || p.payments?.length || p.stop || p.status === 'cancelled' || p.status === 'terminated') return false;
+  return !(i > 0 && p.billingStart && p.billingStart < p.start);
+}
+
+/** 旧版网页可能只改了开始日。用户明确选择后，按已经保存的开始日重新推算，读取时不自动改账。 */
+export function clearPhaseBillingStart(s: Subscription, start: string): Subscription {
+  if (!canShiftPhaseBilling(s, start)) return s;
+  const phases = phasesOf(s);
+  const p = phases.find((v) => v.start === start)!;
+  if (!p.billingStart) return s;
+  p.billingStart = undefined;
+  const next = s.phases?.length ? mirror(s, phases) : { ...s, billingStart: undefined };
+  const error = subError(next);
+  if (error) throw new Error(error);
+  return next;
+}
+
+/** 网页日期更正，确认重选同一天时按已存的开始日重新推算。当前阶段由保存表单时统一处理。 */
+export function correctPhaseStart(form: Subscription, start: string, nextStart: string, today: string): Subscription {
+  const s = syncPhase(form, today);
+  if (nextStart === start) return clearPhaseBillingStart(s, start);
+  const shiftBilling = canShiftPhaseBilling(s, start);
+  let next = movePhaseStart(s, start, nextStart, { shiftBilling });
+  if (!shiftBilling) {
+    const phase = phaseSubs(next).find((v) => v.start === nextStart);
+    // 沿用上一方案的扣款日、或把旧付款移到服务期外时，原锚点仍决定历史覆盖范围。
+    const inherited = start !== s.start && phase?.billingStart && phase.billingStart < start;
+    if (
+      phase?.billingStart &&
+      !inherited &&
+      phase.payments?.some((p) => !p.kind) &&
+      !phase.payments.some((p) => !p.kind && (p.serviceDate ?? p.date) < nextStart) &&
+      phase.status === 'active' &&
+      !phase.stop &&
+      phase.cycle.unit !== 'lifetime' &&
+      !isPostpaid(phase) &&
+      !isSeparate(phase)
+    ) {
+      const billingStart = alignedHistoryBoundary(nextStart, phase.cycle, phase.billingStart);
+      next = next.phases?.length
+        ? { ...next, phases: next.phases.map((p) => (p.start === nextStart ? { ...p, billingStart } : p)) }
+        : { ...next, billingStart };
+    }
+  }
+  if (!shiftBilling || !next.phases?.length || currentPhase(next, today).start === nextStart) return next;
+  // 非当前段已换了开始日，服务端无法再按旧标识匹配。趁目标明确时按该段自己的规则换算下次扣款日。
+  // 同步前的阶段里保留着原扣款日，和表单新填的日期不同时保留用户输入。
+  const before = phaseSubs(form).find((v) => v.start === start);
+  const after = phaseSubs(next).find((v) => v.start === nextStart);
+  if (!before?.nextDue || !after || isManual(after)) return next;
+  const { nextDue } = preserveRenewalHistory(before, after, today);
+  return { ...next, phases: next.phases.map((p) => (p.start === nextStart ? { ...p, nextDue } : p)) };
+}
+
 /** 开始日移动后新落到服务期之外的已有扣款；退款允许晚于服务结束日。 */
 export function paymentsOutsideMovedPhase(previous: Subscription, next: Subscription): Payment[] {
   const before = phaseSubs(previous);
@@ -654,7 +724,16 @@ function materialize(phases: Phase[], k: number, sub: Subscription, today: strin
   const inferred = past.filter((c) => !c.kind && !recorded.some((r) => r.date === c.date));
   const payments = [...recorded, ...inferred.map((c) => ({ date: c.date, amount: c.amount }))].sort((a, b) => a.date.localeCompare(b.date));
   // 到期前不会再扣（比如并行中快到期的旧段）：下次扣款记到结束日之后，既不多出一笔，删掉最后一笔也不会被重新推算出来
-  return { ...p, payments, nextDue: p.nextDue ?? next ?? (p.end ? addDays(p.end, 1) : v.end && v.end < today ? addDays(v.end, 1) : undefined) };
+  const nextDue = p.nextDue ?? next ?? (p.end ? addDays(p.end, 1) : v.end && v.end < today ? addDays(v.end, 1) : undefined);
+  // 补算区间已经完整写成记录。再修改或删除其中一笔时，不能从原来的截止边界重新推算出来。
+  const filled =
+    target &&
+    recorded.length &&
+    p.billingStart &&
+    target < p.billingStart &&
+    !isPostpaid(v) &&
+    alignedHistoryBoundary(p.start, p.cycle, p.billingStart) === p.billingStart;
+  return { ...p, payments, nextDue, ...(filled ? { billingStart: p.start } : {}) };
 }
 
 /** 这一段的计费视图：没写结束日时到下一段开始前为止；传入完整账本 subs 时解析父可用期但不写回原始记录 */
@@ -686,13 +765,17 @@ function settles(v: Subscription, pay: Payment, trialEnd: string | undefined): b
 
 const renewalsOf = (p: Phase) => (p.payments ?? []).filter((x) => !x.kind);
 const latest = (days: string[]) => days.reduce((m, d) => (d > m ? d : m), '');
+const checkNextDue = (phases: Phase[]) => {
+  if (phases.some((p) => p.nextDue && !validDay(p.nextDue))) throw new Error(t('mcp.error.invalidInput', { field: 'nextDue' }));
+};
 
 /** 最后一笔续费之后的第一个待付期；pay 用来放宽查找窗口，覆盖导入边界和赠送期之后才恢复的扣款 */
 function pendingCharge(v: Subscription, p: Phase, pay: Payment, today: string) {
   const last = latest(renewalsOf(p).map((x) => x.date));
   const from = last ? addDays(last, 1) : p.start;
   const span = Math.ceil(cycleDays(p.cycle) * 2) + 32 + (p.chargeLeadDays ?? 0);
-  return chargesBetween(v, from, addDays(pay.date > from ? pay.date : from, span), today).find((c) => !c.kind);
+  const searchFrom = [pay.date, from, p.nextDue && validDay(p.nextDue) ? p.nextDue : ''].sort().at(-1)!;
+  return chargesBetween(v, from, addDays(searchFrom, span), today).find((c) => !c.kind);
 }
 
 /**
@@ -710,7 +793,7 @@ function settleRenewal(
   const p = phases[k];
   const same = { phase: p, pay };
   const v = phaseView(phases, k, sub, subs);
-  if (!settles(v, pay, sub.trialEnd) || pay.date <= latest(renewalsOf(p).map((x) => x.date))) return same;
+  if (isManual(v) || !settles(v, pay, sub.trialEnd) || pay.date <= latest(renewalsOf(p).map((x) => x.date))) return same;
   const charge = pendingCharge(v, p, pay, today);
   if (!charge) return same;
   const due = charge.date;
@@ -820,11 +903,27 @@ export function multiPrepayStart(
   if (!early || !(phase.price > 0) || amount < phase.price * 2 - 0.005) return undefined;
   const view = phaseSubs({ ...s, ...setSettlement(s, true, today, early.settles) }).find((v) => v.start === phase.start);
   if (!view) return undefined;
-  const horizon = addMonths(early.settles > today ? early.settles : today, 36);
-  const room = settleBills(view, today, horizon)
-    .bills.filter((b) => b.date >= early.settles && b.status !== 'paid')
-    .reduce((a, b) => a + b.due - b.paid, 0);
+  // Let the existing allocator extend through as many bills as this payment needs,
+  // including price changes and long cycles, while preserving earlier allocations.
+  const date = [today, early.settles, ...(view.payments ?? []).map((p) => p.date)].sort().at(-1)!;
+  const probe = { date, amount };
+  const room = settleBills({ ...view, payments: [...(view.payments ?? []), probe] }, today)
+    .bills.filter((b) => b.date >= early.settles)
+    .flatMap((b) => b.pieces.filter((p) => p.payment === probe))
+    .reduce((a, p) => a + p.amount, 0);
   return room >= amount - 0.005 ? early.settles : undefined;
+}
+
+/** 判断移除或改类一笔手动续费记录时，是否应将 nextDue 回退到该笔结清的服务起点 */
+function manualRollbackFor(view: Subscription, remaining: Payment[], target: Payment, due: string | undefined): string | undefined {
+  if (!isManual(view) || target.kind || !target.serviceDate || !due || view.cycle.unit === 'lifetime' || target.serviceDate >= due) return undefined;
+  if (remaining.some((x) => !x.kind && (x.serviceDate ?? x.date) >= target.serviceDate!)) return undefined;
+  for (let k = 1; k <= 120; k++) {
+    const d = nthCharge(target.serviceDate, view.cycle, k);
+    if (d === due) return target.serviceDate;
+    if (d > due) return undefined;
+  }
+  return undefined;
 }
 
 /** 新增或修改一笔扣款记录；old 为原记录的日期与序号（修改时）；subs 为完整账本以正确跳过父订阅暂停期间的推算扣款 */
@@ -838,6 +937,7 @@ export function savePayment(
 ): Subscription {
   if (isSeparate(s)) return saveSeparatePayment(s, pay, old, phase, subs);
   const phases = phasesOf(s);
+  checkNextDue(phases);
   settleLegacyPhases(phases, s, undefined, subs);
   // 改写一笔时没有带 methodId 这个键（如 MCP 只改金额），沿用原来那一笔单独记的支付方式；明确传 undefined 才清除
   let originalPhase: number | undefined;
@@ -854,10 +954,12 @@ export function savePayment(
     if (!('methodId' in pay) && !('funding' in pay) && target.funding?.length) pay = { ...pay, funding: target.funding };
     else if (!('methodId' in pay) && !pay.funding?.length && target.methodId) pay = { ...pay, methodId: target.methodId };
     const kept = { ...phases[oi], payments: (phases[oi].payments ?? []).filter((x) => x !== target) };
-    // 改金额、改支付方式，或日期仍早于到期日：仍结清原来那一期，留在原段
-    if (target.serviceDate && !pay.kind && pay.date < chargeOfService(phaseView(phases, oi, s, subs), target.serviceDate)) keptService = target.serviceDate;
+    const origView = phaseView(phases, oi, s, subs);
+    // 改金额、改支付方式，或日期仍早于到期日：仍结清原来那一期，留在原段；手动续订编辑正常续费时保留原期与 nextDue，改为退款/补差/失败时回退 nextDue
+    if (target.serviceDate && !pay.kind && (isManual(origView) || pay.date < chargeOfService(origView, target.serviceDate))) keptService = target.serviceDate;
     sameDay = pay.date === target.date;
-    phases[oi] = keptService ? kept : unsettleRenewal(kept, phaseView(phases, oi, s, subs), target);
+    const manualRollback = pay.kind ? manualRollbackFor(origView, kept.payments ?? [], target, phases[oi].nextDue) : undefined;
+    phases[oi] = manualRollback ? { ...kept, nextDue: manualRollback } : keptService || isManual(origView) ? kept : unsettleRenewal(kept, origView, target);
   }
   if (pay.serviceDate !== keptService) pay = { ...pay, serviceDate: keptService };
   if (pay.funding && !pay.funding.length) pay = { ...pay, funding: undefined };
@@ -953,6 +1055,22 @@ function saveSeparatePayment(
   return next;
 }
 
+/**
+ * savePayment 的 old.index 与 deletePayment 的 index 所指的那一天的付款列表（同一取法，只读）。
+ * App 同步按内容定位一笔付款后，用它换算成工具认的序号，不按设备上的序号写入。
+ */
+export function paymentsOn(s: Subscription, today: string, date: string, phase?: string, subs?: readonly Subscription[]): Payment[] {
+  const phases = phasesOf(s);
+  if (isSeparate(s)) {
+    const on = (only?: string) => phases.flatMap((p) => (only && p.start !== only ? [] : (p.payments ?? []).filter((x) => x.date === date)));
+    const picked = phase ? on(phase) : [];
+    return picked.length ? picked : on();
+  }
+  settleLegacyPhases(phases, s, undefined, subs);
+  const i = phaseIndexAt(phases, date, s, phase, true);
+  return (materialize(phases, i, s, today, date, subs).payments ?? []).filter((x) => x.date === date);
+}
+
 export function deletePayment(s: Subscription, today: string, date: string, index: number, phase?: string, subs?: readonly Subscription[]): Subscription {
   if (isSeparate(s)) {
     const phases = phasesOf(s);
@@ -961,6 +1079,7 @@ export function deletePayment(s: Subscription, today: string, date: string, inde
     return fromPhases(s, phases);
   }
   const phases = phasesOf(s);
+  checkNextDue(phases);
   settleLegacyPhases(phases, s, undefined, subs);
   const i = phaseIndexAt(phases, date, s, phase, true);
   phases[i] = materialize(phases, i, s, today, date, subs);
@@ -969,11 +1088,16 @@ export function deletePayment(s: Subscription, today: string, date: string, inde
   if (!target) throw new Error(t('mcp.error.invalidTarget'));
   const payments = (phases[i].payments ?? []).filter((x) => x !== target);
   // 删掉已结束阶段的最后一笔：这笔本就不该有，下次扣款推到结束日之后，不再被推算回来
-  const end = phaseView(phases, i, s, subs).end;
+  const view = phaseView(phases, i, s, subs);
+  const end = view.end;
   const due = phases[i].nextDue;
   // 旧段还在跑、下次扣款仍在结束日前：删的只是其中一期，后面的预测不动
   const last = end && (end < today || !due || due > end) && !payments.some((x) => x.date >= date);
-  phases[i] = { ...unsettleRenewal({ ...phases[i], payments }, phaseView(phases, i, s, subs), target), ...(last ? { nextDue: addDays(end, 1) } : {}) };
+  // 手动续订删掉最后一笔由手动续费写入的记录（带 serviceDate 且 nextDue 恰好是其整数倍周期）时，将 nextDue 回退到该笔结清的服务起点
+  const manualRollback = manualRollbackFor(view, payments, target, due);
+  phases[i] = manualRollback
+    ? { ...phases[i], payments, nextDue: manualRollback }
+    : { ...unsettleRenewal({ ...phases[i], payments }, view, target), ...(last ? { nextDue: addDays(end, 1) } : {}) };
   return fromPhases(s, phases);
 }
 
@@ -981,7 +1105,7 @@ export function deletePayment(s: Subscription, today: string, date: string, inde
 function fromPhases(s: Subscription, phases: Phase[]): Subscription {
   if (!s.phases?.length && phases.length === 1) {
     const p = phases[0];
-    return { ...s, payments: p.payments, nextDue: p.nextDue };
+    return { ...s, payments: p.payments, nextDue: p.nextDue, ...(p.billingStart !== s.billingStart ? { billingStart: p.billingStart } : {}) };
   }
   return mirror(s, phases);
 }
@@ -1005,6 +1129,7 @@ export function stopSubscription(
 ): Subscription {
   if (!validDay(at)) throw new Error(t('mcp.error.notDate', { what: 'at' }));
   if (at < s.start) throw new Error(t('mcp.error.stopBeforeStart'));
+  if (!isSeparate(s)) checkNextDue(phasesOf(s));
   if (s.stop || isStopped(effectiveStatus(s, today))) throw new Error(t('mcp.error.subscriptionEnded'));
   // 旧版提前续费先写进记录：停用后读取不再识别，已付账期要和停用前算的一致
   if (s.phases?.length) {
@@ -1206,4 +1331,181 @@ export function editPhase(s: Subscription, start: string, patch: Partial<Phase>)
     next = editPricePoint(next, target.start, hist.at(-1)!.from, { ...hist.at(-1)!, amount: patch.price });
   }
   return next;
+}
+
+export interface ManualRenewInput {
+  /** 实际付款日 YYYY-MM-DD */
+  payDate: string;
+  /**
+   * 逾期续费（payDate > 原到期日）时的起算方式：
+   * - 'payDate'：从实际续费日起算，原到期前一天到 payDate 之间留出真实断档（甘特图画虚线）
+   * - 'due'：从原到期日顺延，无缝衔接
+   * 未逾期时始终从原到期日顺延。
+   */
+  anchor?: 'payDate' | 'due';
+  /** 本次续费后的单期标价（买断时即买断价） */
+  price: number;
+  /** 本次实际支付总额（原币）；缺省按 price × periods 计算 */
+  paidAmount?: number;
+  currency: string;
+  cycle: Cycle;
+  /** 本次续几期（默认 1；买断时忽略） */
+  periods?: number;
+  methodId?: string;
+  region?: string;
+  /** 续费后保持手动续订还是切回自动续订（默认 'manual'；买断时忽略） */
+  renewal?: 'manual' | 'auto';
+  settled?: Payment['settled'];
+  note?: string;
+}
+
+export interface ManualRenewPreview {
+  prevDue: string;
+  overdue: boolean;
+  anchor: 'payDate' | 'due';
+  serviceStart: string;
+  newNextDue?: string;
+  paidThrough?: string;
+  periods: number;
+  paidAmount: number;
+  hasGap: boolean;
+  gapDays: number;
+  splitsPhase: boolean;
+  targetManual: boolean;
+}
+
+/** 计算手动续费的结果摘要（RenewSheet 实时预览与 renewManual 写入共用同一套口径）。 */
+export function manualRenewPreview(s: Subscription, input: ManualRenewInput, today: string, subs?: readonly Subscription[]): ManualRenewPreview {
+  const phases = phasesOf(s);
+  const lastIdx = phases.length - 1;
+  const last = phases[lastIdx];
+  const v = phaseView(phases, lastIdx, s, subs);
+  const prevDue = manualDueOf(v) ?? nextCharge(v, today) ?? (v.cycle.unit === 'lifetime' ? today : nthCharge(v.start, v.cycle, 1));
+  const periods = input.cycle.unit === 'lifetime' ? 1 : Math.max(1, Math.min(120, Math.floor(input.periods ?? 1)));
+  const paidAmount = input.paidAmount ?? (input.cycle.unit === 'lifetime' ? input.price : roundIn(input.price * periods, input.currency));
+  const overdue = validDay(input.payDate) && input.payDate > prevDue;
+  const anchor: 'payDate' | 'due' = overdue ? (input.anchor ?? 'due') : 'due';
+  const serviceStart = anchor === 'payDate' ? input.payDate : prevDue;
+  const hasGap = serviceStart > prevDue;
+  const gapDays = hasGap ? diffDays(prevDue, serviceStart) : 0;
+  const targetManual = input.cycle.unit !== 'lifetime' && (input.renewal ?? 'manual') === 'manual';
+  const newNextDue = input.cycle.unit === 'lifetime' ? undefined : nthCharge(serviceStart, input.cycle, periods);
+  const paidThrough = newNextDue ? addDays(newNextDue, -1) : undefined;
+  const sameCycle = last.cycle.unit === input.cycle.unit && last.cycle.every === input.cycle.every;
+  const sameAttrs =
+    sameCycle &&
+    last.currency === input.currency &&
+    (last.methodId ?? undefined) === (input.methodId ?? undefined) &&
+    (last.region ?? undefined) === (input.region ?? undefined) &&
+    isManual(v) === targetManual &&
+    input.cycle.unit !== 'lifetime';
+  const splitsPhase = hasGap || !sameAttrs || !!last.end || !!last.stop;
+  return { prevDue, overdue, anchor, serviceStart, newNextDue, paidThrough, periods, paidAmount, hasGap, gapDays, splitsPhase, targetManual };
+}
+
+/**
+ * 记录一次手动续费：
+ * - 同方案、无缝衔接（未逾期或选择从原到期日顺延）：留在当前阶段，固化此前推算历史、追加付款记录、调价时写入 priceHistory 并推进 nextDue；
+ * - 逾期留断档、或变更周期/币种/支付方式/地区/续订方式/改买断：原阶段截止到原到期日前一天，新增一段并写入首笔续费记录，保留全部历史价格与断档。
+ */
+export function renewManual(s: Subscription, input: ManualRenewInput, today: string, subs?: readonly Subscription[]): Subscription {
+  if (s.stop || isStopped(effectiveStatus(s, today))) throw new Error(t('mcp.error.subscriptionEnded'));
+  if (s.pausedAt || effectiveStatus(s, today) === 'paused') throw new Error(t('mcp.error.invalidTarget'));
+  if (upcomingPhase(s, today)) throw new Error(t('mcp.error.invalidTarget'));
+  if (!validDay(input.payDate)) throw new Error(t('mcp.error.notDate', { what: 'payDate' }));
+  if (!Number.isFinite(input.price) || input.price < 0) throw new Error(t('core.subError.price'));
+  if (!CURRENCY_CODE.test(input.currency)) throw new Error(t('mcp.error.unsupportedCurrency', { code: input.currency }));
+  if (!input.cycle || !['day', 'week', 'month', 'year', 'lifetime'].includes(input.cycle.unit) || !Number.isInteger(input.cycle.every) || input.cycle.every < 1)
+    throw new Error(t('core.subError.cycle'));
+  if (input.cycle.unit !== 'lifetime' && input.periods != null && (!Number.isInteger(input.periods) || input.periods < 1 || input.periods > 120))
+    throw new Error(t('mcp.error.invalidInput', { field: 'periods' }));
+  const phases = phasesOf(s);
+  const lastIdx = phases.length - 1;
+  const last = phases[lastIdx];
+  const v = phaseView(phases, lastIdx, s, subs);
+  if (!isManual(v) || isPostpaid(v) || isSeparate(v) || isFreeBundlePhase(v)) throw new Error(t('mcp.error.invalidInput', { field: 'renewal' }));
+  const preview = manualRenewPreview(s, input, today, subs);
+  if (!Number.isFinite(preview.paidAmount) || preview.paidAmount < 0) throw new Error(t('core.subError.price'));
+  if (input.settled && (!Number.isFinite(input.settled.amount) || input.settled.amount < 0 || !CURRENCY_CODE.test(input.settled.currency)))
+    throw new Error(t('core.subError.price'));
+
+  const note = input.note?.trim();
+  const payment: Payment = {
+    date: input.payDate,
+    amount: preview.paidAmount,
+    ...(input.cycle.unit !== 'lifetime' ? { serviceDate: preview.serviceStart } : {}),
+    ...(input.settled ? { settled: input.settled } : {}),
+    ...(note ? { note } : {}),
+  };
+  const nextStatus = s.status === 'trial' && s.trialEnd && today < s.trialEnd ? 'trial' : 'active';
+
+  if (!preview.splitsPhase) {
+    // 已有推算历史且尚无显式 payments 时先固化到原到期前一天，避免首次写入 payments 后历史扣款消失
+    const matUntil = preview.prevDue > today ? addDays(preview.prevDue, -1) : today;
+    const mat = last.payments?.length ? { ...last } : materialize(phases, lastIdx, s, matUntil, undefined, subs);
+    const payments = [...(mat.payments ?? []), payment].sort((a, b) => a.date.localeCompare(b.date));
+    let price = mat.price;
+    let priceHistory = mat.priceHistory;
+    let intro = mat.intro;
+    if (Math.abs(input.price - priceAt(v, preview.serviceStart)) > 1e-9) {
+      const hist = pricePoints(mat)
+        .filter((p) => p.from !== preview.serviceStart)
+        .concat({ from: preview.serviceStart, amount: input.price })
+        .sort((a, b) => a.from.localeCompare(b.from));
+      priceHistory = hist;
+      price = hist.at(-1)!.amount;
+      if (intro && preview.serviceStart < intro.until) {
+        intro = preview.serviceStart <= mat.start ? undefined : { ...intro, until: preview.serviceStart };
+      }
+    }
+    phases[lastIdx] = {
+      ...mat,
+      price,
+      intro,
+      ...(priceHistory ? { priceHistory } : {}),
+      payments,
+      nextDue: preview.newNextDue,
+      renewal: preview.targetManual ? 'manual' : undefined,
+    };
+    if (!s.phases?.length && phases.length === 1) {
+      const p = phases[0];
+      return {
+        ...s,
+        price: p.price,
+        intro: p.intro,
+        priceHistory: p.priceHistory,
+        payments: p.payments,
+        nextDue: p.nextDue,
+        renewal: p.renewal,
+        status: nextStatus,
+        pausedAt: undefined,
+      };
+    }
+    return { ...mirror(s, phases), status: nextStatus, pausedAt: undefined };
+  }
+
+  if (preview.serviceStart <= last.start) throw new Error(t('core.phase.switchTooEarly'));
+  if (last.end && last.end >= preview.serviceStart) throw new Error(t('core.phase.switchTooEarly'));
+  if (!last.end && !last.stop) {
+    const prevEnd = addDays(preview.prevDue, -1);
+    const clipped = prevEnd >= last.start ? prevEnd : last.start;
+    last.end = clipped >= preview.serviceStart ? addDays(preview.serviceStart, -1) : clipped;
+  }
+  endBefore(phases, preview.serviceStart, last);
+  const contract = last.contract && contractFits(last.contract.term, input.cycle) ? last.contract : undefined;
+  const newPhase: Phase = {
+    start: preview.serviceStart,
+    price: input.price,
+    currency: input.currency,
+    cycle: input.cycle,
+    ...(input.methodId ? { methodId: input.methodId } : {}),
+    ...(input.region ? { region: input.region } : {}),
+    ...(preview.targetManual ? { renewal: 'manual' as const } : {}),
+    ...(preview.newNextDue ? { nextDue: preview.newNextDue } : {}),
+    payments: [payment],
+    ...(contract ? { contract } : {}),
+    ...(last.bundle ? { bundle: last.bundle } : {}),
+  };
+  phases.push(newPhase);
+  return { ...mirror(s, phases), status: nextStatus, pausedAt: undefined };
 }

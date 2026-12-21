@@ -4,7 +4,7 @@ import { isPasskeyCancellation } from './passkey-autofill.ts';
 import { base } from './base.ts';
 import { createRoot } from 'react-dom/client';
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { addDays, currentPhase, diffDays, effectiveStatus, nextCharge, isStopped } from '../../shared/billing.ts';
+import { addDays, currentPhase, diffDays, effectiveStatus, manualDue, nextCharge, isStopped } from '../../shared/billing.ts';
 import { bundleSource, bundleView, isFreeBundlePhase } from '../../shared/bundle.ts';
 import { money, nearDate, setSignedAmounts } from '../../shared/format.ts';
 import { avatarOf, type AppState, type Subscription } from '../../shared/types.ts';
@@ -53,11 +53,13 @@ const loadWallet = () => import('./views/Wallet.tsx');
 const loadAi = () => import('./views/Ai.tsx');
 const loadReview = () => import('./views/Review.tsx');
 const loadFiles = () => import('./views/Files.tsx');
+const loadOAuthAuthorize = () => import('./views/OAuthAuthorize.tsx');
 const Calendar = lazy(() => loadCalendar().then((m) => ({ default: m.Calendar })));
 const Wallet = lazy(() => loadWallet().then((m) => ({ default: m.Wallet })));
 const Ai = lazy(() => loadAi().then((m) => ({ default: m.Ai })));
 const Review = lazy(() => loadReview().then((m) => ({ default: m.Review })));
 const Files = lazy(() => loadFiles().then((m) => ({ default: m.Files })));
+const OAuthAuthorize = lazy(() => loadOAuthAuthorize().then((m) => ({ default: m.OAuthAuthorize })));
 function prefetchViews() {
   const run = () => [loadCalendar, loadWallet, loadAi, loadReview, loadAssistant, loadFiles].forEach((load) => void load().catch(() => {}));
   if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 3000 });
@@ -73,9 +75,9 @@ const NAV = [
   { path: 'wallet', label: 'wallet', icon: 'wallet' },
   { path: 'family', label: 'family', icon: 'users' },
   { path: 'behalf', label: 'behalf', icon: 'swap' },
+  { path: 'files', label: 'files', icon: 'folder' },
   { path: 'assistant', label: 'assistant', icon: 'chat' },
   { path: 'connect', label: 'ai', icon: 'bot' },
-  { path: 'files', label: 'files', icon: 'folder' },
 ];
 
 /**
@@ -284,14 +286,18 @@ function Sidebar({
   inert?: boolean;
   offline?: boolean;
 }) {
-  const [gear, setGear] = useState(0);
   const update = availableUpdate(useUpdateState());
   // 即将扣款：像聊天记录一样列在导航下方；往后看 0 天表示看到本月月底
   const days = state.settings.upcomingDays ?? 45;
   const horizon = days === 0 ? monthEnd(d.slice(0, 7)) : addDays(d, days);
   const upcoming = state.subscriptions
     .filter((s) => !s.proxy) // 代付在「代付」页单独管
-    .map((s) => ({ s, n: nextCharge(bundleView(s, state.subscriptions), d) }))
+    .map((s) => {
+      const vs = bundleView(s, state.subscriptions);
+      const md = manualDue(vs, d);
+      const manualDate = md && (!state.readonly || md.date >= d) ? md.date : undefined;
+      return { s, n: manualDate ?? nextCharge(vs, d) };
+    })
     .filter((x) => x.n && x.n <= horizon)
     .sort((a, b) => a.n!.localeCompare(b.n!))
     .slice(0, 12);
@@ -321,16 +327,15 @@ function Sidebar({
         <kbd>{commandLabel()}K</kbd>
       </button>
       <div className="side-gap" />
-      {navOf(state.settings).map((n) => (
-        <a
-          key={n.path}
-          className={`side-item ${route === n.path || (n.path === 'list' && route.startsWith('cat/')) || (n.path === 'family' && route === 'family/people') ? 'active' : ''}`}
-          href={href(n.path)}
-        >
-          <Icon name={n.icon} />
-          <span>{n.label}</span>
-        </a>
-      ))}
+      {navOf(state.settings).map((n) => {
+        const active = route === n.path || (n.path === 'list' && route.startsWith('cat/')) || (n.path === 'family' && route === 'family/people');
+        return (
+          <a key={n.path} className={`side-item ${active ? 'active' : ''}`} href={href(n.path)}>
+            <Icon name={n.icon} active={active} />
+            <span>{n.label}</span>
+          </a>
+        );
+      })}
       <div className="side-scroll side-recent">
         {showUpcoming && upcoming.length > 0 && <div className="side-label">{t('app.sidebar.upcoming')}</div>}
         {showUpcoming &&
@@ -340,28 +345,21 @@ function Sidebar({
               <button key={s.id} className={`side-item ${days <= 3 ? 'soon' : ''}`} onClick={() => onOpen(s)}>
                 <SubIcon sub={s} size={18} />
                 <span>{s.name}</span>
-                <small>{nearDate(n!, d)}</small>
+                <small>{days < 0 ? t('list.manualOverdue', { count: -days }) : nearDate(n!, d)}</small>
               </button>
             );
           })}
       </div>
       <div className="side-foot">
         <CurrencyItem state={state} />
-        <button className="side-item theme-item" onClick={toggleTheme} title={t('app.sidebar.themeHint')}>
+        <button className="side-item theme-item" onClick={toggleTheme}>
           <ThemeIcon mode={theme} size={17} />
           <span>{t('app.sidebar.theme')}</span>
           <small>{THEME_LABEL[theme]}</small>
         </button>
         {!state.readonly && (
-          <a
-            className={`side-item ${route === 'settings' || route === 'settings/public' ? 'active' : ''}`}
-            href={href('settings')}
-            onClick={() => setGear(gear + 1)}
-          >
-            {/* 每点一下齿轮转一圈：先慢、再快、再慢 */}
-            <span className="ico-turn gear" style={{ transform: `rotate(${gear * 360}deg)` }}>
-              <Icon name="gear" />
-            </span>
+          <a className={`side-item ${route === 'settings' || route === 'settings/public' ? 'active' : ''}`} href={href('settings')}>
+            <Icon name="gear" active={route === 'settings' || route === 'settings/public'} />
             <span>{t('app.nav.settings')}</span>
             {update && <span className="side-dot" role="img" aria-label={t('settings.update.available')} />}
           </a>
@@ -410,7 +408,11 @@ function Palette({
   const haystack = (s: Subscription) => {
     const m = state.methods.find((x) => x.id === s.methodId)?.name ?? '';
     const parent = bundleSource(s, state.subscriptions, d)?.parent.name ?? '';
-    return `${s.name} ${s.category} ${s.tags.join(' ')} ${m} ${s.region ?? ''} ${s.notes ?? ''} ${s.proxy?.forName ?? ''} ${parent}`;
+    const perks = (s.perks ?? [])
+      .flatMap((p) => [p.name, p.note])
+      .filter(Boolean)
+      .join(' ');
+    return `${s.name} ${s.category} ${s.tags.join(' ')} ${m} ${s.region ?? ''} ${s.notes ?? ''} ${s.proxy?.forName ?? ''} ${parent} ${perks}`;
   };
   const nav = [...navOf(state.settings), { path: 'settings', label: t('app.nav.settings'), icon: 'gear' }];
   const addKeywords = t('app.palette.addKeywords');
@@ -567,10 +569,10 @@ function App() {
     if (!narrow) setMore(false);
   }, [narrow]);
   useEffect(() => setMore(false), [route]);
-  // 未登录：除登录页外都跳到 /login 并记下原地址；根路径在开了公开页时让访客看公开页
+  // 未登录：除登录页外都跳到 /login 并记下原地址（含查询串，供 OAuth 授权回调复用）；根路径在开了公开页时让访客看公开页
   useEffect(() => {
     if (phase !== 'login' || route === 'login') return;
-    if (route) return replaceRoute(`login?next=${encodeURIComponent(route)}`);
+    if (route) return replaceRoute(`login?next=${encodeURIComponent(`${route}${location.search}`)}`);
     authStatus().then(
       (s) => (s.publicView ? location.replace(base('/public')) : replaceRoute('login')),
       () => replaceRoute('login'),
@@ -635,6 +637,18 @@ function App() {
   if (phase === 'login' || !state) return <Login />;
   // 分类表（图标、颜色、顺序）先于各页面同步，页面里按分类名直接查
   syncCategories(state);
+
+  // OAuth 2.1 授权确认页独立居中渲染，不带侧边栏和底栏，方便系统浏览器/弹窗与 iOS ASWebAuthenticationSession 内直接操作
+  if (route === 'oauth/authorize') {
+    return (
+      <>
+        <Suspense fallback={<div className="login" />}>
+          <OAuthAuthorize state={state} />
+        </Suspense>
+        <Toasts />
+      </>
+    );
+  }
 
   const d = today();
   const ro = !!state.readonly;

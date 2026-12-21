@@ -31,8 +31,7 @@
     "monday": "周一开始",
     "sunday": "周日开始",
     "telemetry": "匿名使用统计",
-    "telemetryForcedOff": "已在部署中关闭",
-    "telemetryNote": "仅统计使用情况和版本信息，不收集任何订阅、金额或账本信息。"
+    "telemetryNote": "仅统计使用次数、版本、语言和部署方式。"
   },
   "sidebar": {
     "thisMonth": "本月",
@@ -183,7 +182,10 @@
     "kind": {
       "email": {
         "name": "邮件",
-        "help": "经 Cloudflare Email Sending 发出，需要域名已在 Cloudflare 验证"
+        "help": "Cloudflare 部署需配置 EMAIL 绑定与 MAIL_FROM；Docker / 自托管可在环境变量中配置 SMTP_HOST 等 SMTP 参数。",
+        "readySmtp": "已配置 SMTP（发件人 {from}），可点击「测试」验证投递。",
+        "readyCloudflare": "已配置 Cloudflare 邮件发送（发件人 {from}），可点击「测试」验证投递。",
+        "invalid": "服务器邮件配置有误：{error}"
       },
       "telegram": {
         "chatIdPlaceholder": "你的用户 ID 或群 ID",
@@ -224,7 +226,7 @@
       "webhook": {
         "name": "自定义 Webhook",
         "header": "附加请求头",
-        "help": "POST JSON：subject、intro、sections、text、markdown、url"
+        "help": "POST JSON：subject、intro、sections、text、markdown、html、inlineHtml、attachments、url"
       }
     }
   },
@@ -249,7 +251,10 @@
     "revoke": "移出",
     "revoked": "已移出",
     "lastUsed": "上次使用 {time}",
+    "lastSynced": "上次同步 {time}",
     "addedAt": "添加于 {time}",
+    "confirmRemove": "确认移除？",
+    "removing": "移除中",
     "remove": "移除",
     "rename": "重命名",
     "removed": "已移除",
@@ -276,7 +281,48 @@
     "passwordFoot": "至少 8 位。修改后，除当前设备外的登录都会失效。",
     "currentPassword": "当前密码",
     "newPassword": "新密码",
-    "confirmPassword": "确认新密码"
+    "confirmPassword": "确认新密码",
+    "apps": {
+      "sectionTitle": "设备连接",
+      "foot": "Calends App 用各自的令牌与本服务器同步。令牌只能用于同步，不能访问网页后台和 AI 工具。",
+      "name": "名称",
+      "generate": "生成",
+      "cancel": "取消",
+      "done": "完成",
+      "server": "服务器",
+      "token": "令牌",
+      "tokenOnce": "在 Calends App 中填入服务器和令牌。令牌只显示这一次，点按即可复制。",
+      "copied": "已复制",
+      "removed": "已移除",
+      "entry": "连接 Calends App",
+      "pair": "连接手机",
+      "scan": "在手机上打开 Calends App，扫描这个二维码。",
+      "expiresIn": "{time} 后失效",
+      "expired": "配对码已失效",
+      "regenerate": "重新生成",
+      "manual": "手动输入配对码",
+      "backToQr": "返回二维码",
+      "manualHint": "在 App 中选择自己的服务器，点按复制后填入。",
+      "copy": "复制",
+      "code": "配对码",
+      "localHttpWarn": "HTTP 会明文传输配对码和账本数据，请仅在可信的局域网内使用。",
+      "httpsWarn": "公网连接需要 HTTPS。请通过 HTTPS 打开本服务器，再重新生成配对码。",
+      "connected": "已连接 {name}",
+      "advanced": "手动生成令牌",
+      "title": "Calends App",
+      "moveToBottom": "收起到底部",
+      "movedToBottom": "已移至设置底部，需要时可随时打开",
+      "connectDevice": "连接设备",
+      "pinToTop": "移回设置顶部",
+      "download": "下载 App",
+      "syncDescription": "在 iPhone 和 iPad 上同步账本",
+      "dismiss": "隐藏或收起",
+      "hideEntry": "不显示",
+      "hidden": "已隐藏设备连接",
+      "restoreEntry": "重新显示设备连接",
+      "openInApp": "在 Calends 中打开",
+      "link": "配对链接"
+    }
   },
   "cat": {
     "title": "分类",
@@ -475,7 +521,52 @@
     "howOther": "需要在部署的地方升级，这里不能直接更新。",
     "backup": "升级前先导出备份。",
     "fullNotes": "完整更新内容",
-    "allReleases": "所有版本"
+    "allReleases": "所有版本",
+    "auto": "自动更新",
+    "updating": "更新中…",
+    "rolledBackBadge": "已回滚",
+    "installNow": "立即更新到 v{version}",
+    "confirm": "Calends 会先备份账本、安装 v{version} 并短暂重启服务。确定现在更新吗？",
+    "confirmOk": "立即更新",
+    "building": "安装包正在构建中，请几分钟后再试。",
+    "recheck": "重新检查",
+    "reconnecting": "正在重启服务，等待新版本响应…",
+    "reloading": "已更新到 v{version}，正在刷新页面…",
+    "stayOpen": "更新期间服务会短暂中断，请稍候。",
+    "rolledBack": "升级到 v{target} 失败，已自动恢复到 v{from}，账本数据完好。",
+    "updateFailed": "更新失败。",
+    "enableInstaller": "重跑一次下方命令升级后，以后即可在设置页直接一键更新。",
+    "basePathNote": "子路径（BASE_PATH）部署不支持预构建包一键更新。",
+    "autoEnabled": "已开启自动更新",
+    "autoDisabled": "已关闭自动更新",
+    "phase": {
+      "queued": "准备更新…",
+      "checking": "正在检查发布清单…",
+      "verifying": "正在校验发布签名…",
+      "downloading": "正在下载安装包…",
+      "stopping": "正在停止服务…",
+      "backing_up": "正在备份账本…",
+      "installing": "正在安装 v{version}…",
+      "starting": "正在启动新版本…",
+      "verifying_health": "正在验证新版本…"
+    },
+    "cfConfig": "Cloudflare 自动更新",
+    "cfConfigured": "已配置",
+    "cfNotConfigured": "未配置",
+    "cfTitle": "配置 Cloudflare 自动更新",
+    "cfHint": "Workers Scripts: Edit 为 Cloudflare 账户级权限。如需避免令牌存入 D1，可改为通过 Worker Secret 注入 CF_UPDATE_API_TOKEN，或使用独立账户并在手动更新后吊销。",
+    "cfAccountId": "Account ID",
+    "cfScriptName": "Worker 名称",
+    "cfToken": "API 令牌",
+    "cfTokenKept": "已保存，留空则沿用原令牌",
+    "cfSave": "验证并保存",
+    "cfSaved": "Cloudflare 更新配置已保存",
+    "cfClear": "清除配置",
+    "cfCleared": "已清除 Cloudflare 更新配置",
+    "cfOpenConfig": "配置 Cloudflare 令牌",
+    "rollbackNow": "回滚到 v{version}",
+    "rollbackConfirm": "将 Cloudflare Worker 流量切回升级前的 v{version}，确定回滚吗？",
+    "rollbackDone": "已切回 v{version}，正在刷新页面…"
   },
   "autobackup": {
     "title": "自动备份",

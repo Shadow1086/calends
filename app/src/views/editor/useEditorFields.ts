@@ -2,6 +2,8 @@ import { useRef, useState, type ReactNode } from 'react';
 import { editorMoreKeys, editorMoreOpen } from './more.ts';
 import { effectiveLinkedChildren, parentHasAnyChild, type LinkedChildView, type LinkedPlan } from './linked.ts';
 
+import { startDueChoice } from '../../../../shared/billing.ts';
+import { syncPhase } from '../../../../shared/phases.ts';
 import { currencyDecimals } from '../../../../shared/format.ts';
 import { t } from '../../../../shared/i18n.ts';
 import type { AppState, Cycle, Subscription } from '../../../../shared/types.ts';
@@ -39,7 +41,7 @@ export function useEditorFields({
   setStop: (value: StopForm | undefined) => void;
   f: Subscription;
   setF: (s: Subscription) => void;
-  up: (p: Partial<Subscription>) => void;
+  up: (p: Partial<Subscription> | ((prev: Subscription) => Partial<Subscription>)) => void;
   linked: LinkedPlan;
   setLinked: (value: LinkedPlan | ((prev: LinkedPlan) => LinkedPlan)) => void;
   state: AppState;
@@ -63,11 +65,14 @@ export function useEditorFields({
   const method = state.methods.find((m) => m.id === f.methodId);
   // 「更多选项」里有内容时默认展开，并在标题上列出已设置的项
   // 买断是一次性的：没有续费、状态、到期、提醒、优惠期这些概念，表单里不显示
+  const saved = !isNew && !stop ? state.subscriptions.find((s) => s.id === f.id) : undefined;
+  const dueChoice = saved && startDueChoice(saved, syncPhase(f, today), today);
   const lt = f.cycle.unit === 'lifetime';
   const linkedItems = effectiveLinkedChildren(f, state.subscriptions, today, linked);
   const hasChildren = parentHasAnyChild(f.id, isNew, state.subscriptions, linked);
   const extras = editorMoreKeys(f, isDomainCat(f.category), linkedItems.length > 0).map((key) => t(key));
   const [transfer, setTransfer] = useState<{ index?: number } | null>(null);
+  const [perk, setPerk] = useState<{ perkId?: string } | null>(null);
   const [bundleSheet, setBundleSheet] = useState<{ edit?: LinkedChildView } | null>(null);
   // 不保存展开偏好；每次打开（包括恢复/清空表单）都按实际内容决定。
   const [more, setMore] = useState(() => editorMoreOpen(f, isNew, isDomainCat(f.category), linkedItems.length > 0));
@@ -116,6 +121,7 @@ export function useEditorFields({
     val,
     method,
     lt,
+    dueChoice,
     extras,
     linked,
     setLinked,
@@ -125,6 +131,8 @@ export function useEditorFields({
     setBundleSheet,
     transfer,
     setTransfer,
+    perk,
+    setPerk,
     more,
     setMore,
     catOptions,

@@ -85,6 +85,7 @@
     "method": "Zahlungsmethode",
     "purchased": "Kaufdatum",
     "start": "Startdatum",
+    "subscriptionStart": "Abobeginn",
     "region": "Region",
     "trialEnd": "Testphase endet",
     "end": "Endet am",
@@ -106,12 +107,20 @@
     "iconImage": "Bildsymbol",
     "iconUpload": "Hochladen",
     "iconChange": "Symbol ändern",
-    "iconUploadHelp": "PNG/JPEG/WebP hochladen (max. 8 MB), wird auf 128 px verkleinert; Bild auch per Ziehen oder Einfügen",
+    "iconUploadHelp": "PNG/JPEG/WebP hochladen (max. 8 MB), wird auf 128 px verkleinert; Bild oder Bild-URL auch per Ziehen oder Einfügen",
     "iconClear": "Entfernen",
     "iconUploadInvalid": "Bild nicht verwendbar: PNG/JPEG/WebP bis 8 MB wählen",
     "iconUploadTooLarge": "Bild ist nach dem Komprimieren noch über 64 KB: ein einfacheres versuchen, etwa ein Logo mit transparentem Hintergrund",
+    "iconSaving": "Wird lokal gespeichert…",
+    "iconSavedLocal": "Online-Symbol lokal gespeichert",
+    "iconFetchFailed": "Dieses Online-Symbol konnte nicht geladen werden",
+    "iconFetchFallback": "Konnte nicht lokal gespeichert werden; Link beibehalten",
     "billing": "Zahlung",
-    "settlement": "Rechnungen & Zahlungen"
+    "settlement": "Rechnungen & Zahlungen",
+    "renewal": "Verlängerung",
+    "originalDue": "Bisheriges Datum",
+    "alignedDue": "Ab Startdatum",
+    "manualDue": "Aktuelles Ablaufdatum"
   },
   "share": {
     "none": "Nur ich",
@@ -222,6 +231,8 @@
     "now": "heute",
     "initial": "Anfang",
     "priceChange": "Preisänderung {date}",
+    "recalculateBilling": "Zahlungen werden noch ab dem {date} geschätzt. Ab dem {start} neu berechnen?",
+    "savePriceFirst": "Dadurch wechselt die aktuelle Phase. Speichere zuerst die Preisänderung.",
     "outsidePayments": "{count} vorhandene Zahlungen liegen dann außerhalb des Leistungszeitraums. Mit ursprünglichem Datum, Betrag und Phase fortfahren?",
     "editPrice": "Preis ab {date} bearbeiten",
     "deletePrice": "Diesen Preis löschen? Der vorherige Preis gilt bis zur nächsten Änderung.",
@@ -263,7 +274,8 @@
     "sources": "Bezahlt mit",
     "addSource": "Quelle hinzufügen",
     "splitOk": "Ergibt {amount}",
-    "splitLeft": "Noch zuzuordnen: {amount}"
+    "splitLeft": "Noch zuzuordnen: {amount}",
+    "previewLimit": "Die Vorschau zeigt höchstens 120 Zeiträume. Beim Speichern gilt der volle Betrag."
   },
   "timeline": {
     "home": "Zurück zu heute (oder Zeitleiste doppelklicken)"
@@ -306,6 +318,15 @@
     "chooseSub": "Abo",
     "priceHint": "0 für einen kostenlosen Vorteil, sonst einen Preis für ein Add-on angeben.",
     "unlink": "Verknüpfung lösen",
-    "remove": "Entfernen"
+    "remove": "Entfernen",
+    "end": "Ende des Vorteils",
+    "afterEnd": "Danach",
+    "afterStop": "Beenden",
+    "afterFull": "Auf Vollpreis wechseln",
+    "fullPrice": "Vollpreis"
+  },
+  "renewal": {
+    "auto": "Automatisch",
+    "manual": "Manuell"
   }
 }

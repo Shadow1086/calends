@@ -31,8 +31,7 @@
     "monday": "Thứ Hai",
     "sunday": "Chủ Nhật",
     "telemetry": "Thống kê sử dụng ẩn danh",
-    "telemetryForcedOff": "Đã tắt cho bản cài đặt này",
-    "telemetryNote": "Chỉ thống kê mức sử dụng và thông tin phiên bản. Không bao giờ thu thập gói đăng ký, số tiền hay dữ liệu sổ của bạn."
+    "telemetryNote": "Chỉ thống kê số lần sử dụng, phiên bản, ngôn ngữ và cách triển khai."
   },
   "sidebar": {
     "thisMonth": "Tháng này",
@@ -183,7 +182,10 @@
     "kind": {
       "email": {
         "name": "Email",
-        "help": "Gửi qua Cloudflare Email Sending; tên miền của bạn phải được xác minh trên Cloudflare"
+        "help": "Dùng Cloudflare Email Sending (binding EMAIL + MAIL_FROM) trên Cloudflare, hoặc biến môi trường SMTP_HOST trên Docker / tự lưu trữ.",
+        "readySmtp": "Đã cấu hình SMTP (người gửi {from}). Nhấn Thử để kiểm tra gửi mail.",
+        "readyCloudflare": "Đã cấu hình Cloudflare Email Sending (người gửi {from}). Nhấn Thử để kiểm tra gửi mail.",
+        "invalid": "Lỗi cấu hình email máy chủ: {error}"
       },
       "telegram": {
         "chatIdPlaceholder": "ID người dùng hoặc ID nhóm của bạn",
@@ -224,7 +226,7 @@
       "webhook": {
         "name": "Webhook tùy chỉnh",
         "header": "Header bổ sung",
-        "help": "POST JSON: subject, intro, sections, text, markdown, url"
+        "help": "POST JSON: subject, intro, sections, text, markdown, html, inlineHtml, attachments, url"
       }
     }
   },
@@ -249,7 +251,10 @@
     "revoke": "Đăng xuất",
     "revoked": "Đã đăng xuất",
     "lastUsed": "Dùng lần cuối {time}",
+    "lastSynced": "Đồng bộ lần cuối {time}",
     "addedAt": "Đã thêm {time}",
+    "confirmRemove": "Gỡ bỏ?",
+    "removing": "Đang gỡ",
     "remove": "Xóa",
     "rename": "Đổi tên",
     "removed": "Đã xóa",
@@ -276,7 +281,48 @@
     "passwordFoot": "Ít nhất 8 ký tự. Đổi mật khẩu sẽ đăng xuất mọi thiết bị trừ thiết bị này.",
     "currentPassword": "Mật khẩu hiện tại",
     "newPassword": "Mật khẩu mới",
-    "confirmPassword": "Xác nhận mật khẩu mới"
+    "confirmPassword": "Xác nhận mật khẩu mới",
+    "apps": {
+      "sectionTitle": "Kết nối thiết bị",
+      "foot": "Ứng dụng Calends đồng bộ với máy chủ này bằng mã thông báo riêng. Mã chỉ dùng để đồng bộ, không truy cập được trang quản trị web hay công cụ AI.",
+      "name": "Tên",
+      "generate": "Tạo",
+      "cancel": "Hủy",
+      "done": "Xong",
+      "server": "Máy chủ",
+      "token": "Mã thông báo",
+      "tokenOnce": "Nhập máy chủ và mã thông báo vào ứng dụng Calends. Mã chỉ hiển thị một lần; chạm để sao chép.",
+      "copied": "Đã sao chép",
+      "removed": "Đã xóa",
+      "entry": "Kết nối Calends App",
+      "pair": "Kết nối điện thoại",
+      "scan": "Mở ứng dụng Calends trên điện thoại và quét mã này.",
+      "expiresIn": "Hết hạn sau {time}",
+      "expired": "Mã này đã hết hạn",
+      "regenerate": "Tạo mã mới",
+      "manual": "Nhập mã thủ công",
+      "backToQr": "Quay lại mã QR",
+      "manualHint": "Trong ứng dụng, chọn máy chủ của bạn rồi chạm để sao chép.",
+      "copy": "Sao chép",
+      "code": "Mã ghép nối",
+      "localHttpWarn": "HTTP truyền mã ghép nối và dữ liệu sổ mà không mã hóa. Chỉ dùng trên mạng nội bộ đáng tin cậy.",
+      "httpsWarn": "Máy chủ công cộng yêu cầu HTTPS. Hãy mở máy chủ này qua HTTPS và tạo mã ghép nối mới.",
+      "connected": "Đã kết nối {name}",
+      "advanced": "Tạo token thủ công",
+      "title": "Calends App",
+      "moveToBottom": "Đưa xuống cuối",
+      "movedToBottom": "Đã chuyển xuống cuối Cài đặt—bạn có thể mở lại bất cứ lúc nào.",
+      "connectDevice": "Kết nối thiết bị",
+      "pinToTop": "Đưa lên đầu Cài đặt",
+      "download": "Tải ứng dụng",
+      "syncDescription": "Đồng bộ sổ trên iPhone và iPad",
+      "dismiss": "Ẩn hoặc thu gọn",
+      "hideEntry": "Ẩn",
+      "hidden": "Đã ẩn kết nối thiết bị",
+      "restoreEntry": "Hiện lại kết nối thiết bị",
+      "openInApp": "Mở trong Calends",
+      "link": "Liên kết ghép nối"
+    }
   },
   "cat": {
     "title": "Danh mục",
@@ -475,7 +521,52 @@
     "howOther": "Nâng cấp ở nơi đã triển khai Calends; không thể cập nhật từ đây.",
     "backup": "Hãy xuất bản sao lưu trước.",
     "fullNotes": "Ghi chú phát hành đầy đủ",
-    "allReleases": "Tất cả phiên bản"
+    "allReleases": "Tất cả phiên bản",
+    "auto": "Tự động cập nhật",
+    "updating": "Đang cập nhật…",
+    "rolledBackBadge": "Đã khôi phục",
+    "installNow": "Cập nhật lên v{version}",
+    "confirm": "Calends sẽ sao lưu sổ cái, cài đặt v{version} và khởi động lại vài giây. Tiếp tục?",
+    "confirmOk": "Cập nhật ngay",
+    "building": "Gói phát hành đang được dựng. Hãy kiểm tra lại sau vài phút.",
+    "recheck": "Kiểm tra lại",
+    "reconnecting": "Đang khởi động lại Calends… chờ phiên bản mới phản hồi.",
+    "reloading": "Đã cập nhật lên v{version}. Đang tải lại…",
+    "stayOpen": "Dịch vụ sẽ tạm dừng ngắn trong quá trình cập nhật.",
+    "rolledBack": "Cập nhật lên v{target} thất bại. Đã khôi phục v{from}, dữ liệu vẫn nguyên vẹn.",
+    "updateFailed": "Cập nhật thất bại.",
+    "enableInstaller": "Chạy lệnh này một lần để nâng cấp và bật cập nhật trực tiếp trong Cài đặt.",
+    "basePathNote": "Cài đặt theo đường dẫn con (BASE_PATH) không hỗ trợ cập nhật một chạm.",
+    "autoEnabled": "Đã bật tự động cập nhật",
+    "autoDisabled": "Đã tắt tự động cập nhật",
+    "phase": {
+      "queued": "Đang chuẩn bị cập nhật…",
+      "checking": "Đang kiểm tra tệp kê khai…",
+      "verifying": "Đang xác minh chữ ký…",
+      "downloading": "Đang tải gói cài đặt…",
+      "stopping": "Đang dừng dịch vụ…",
+      "backing_up": "Đang sao lưu dữ liệu…",
+      "installing": "Đang cài đặt v{version}…",
+      "starting": "Đang khởi chạy phiên bản mới…",
+      "verifying_health": "Đang xác minh phiên bản mới…"
+    },
+    "cfConfig": "Cập nhật Cloudflare",
+    "cfConfigured": "Đã cấu hình",
+    "cfNotConfigured": "Chưa cấu hình",
+    "cfTitle": "Cài đặt cập nhật Cloudflare",
+    "cfHint": "Quyền Workers Scripts: Edit áp dụng ở cấp tài khoản Cloudflare. Để không lưu token trong D1, hãy đặt Worker secret CF_UPDATE_API_TOKEN hoặc dùng tài khoản riêng và thu hồi sau khi cập nhật.",
+    "cfAccountId": "Account ID",
+    "cfScriptName": "Tên Worker",
+    "cfToken": "API token",
+    "cfTokenKept": "Đã lưu (để trống để giữ nguyên)",
+    "cfSave": "Xác minh và lưu",
+    "cfSaved": "Đã lưu cài đặt cập nhật Cloudflare",
+    "cfClear": "Xóa",
+    "cfCleared": "Đã xóa cài đặt cập nhật Cloudflare",
+    "cfOpenConfig": "Cấu hình token Cloudflare",
+    "rollbackNow": "Quay lại v{version}",
+    "rollbackConfirm": "Chuyển lưu lượng Cloudflare Worker về v{version}?",
+    "rollbackDone": "Đã quay lại v{version}. Đang tải lại…"
   },
   "autobackup": {
     "title": "Sao lưu tự động",

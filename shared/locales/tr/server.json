@@ -41,7 +41,9 @@
     "method": "Ödeme: {name}",
     "alarm": "{name} yakında yenileniyor",
     "contract": "{name} sözleşmesi yenilenir",
-    "contractEnd": "{name} sözleşmesi sona erer"
+    "contractEnd": "{name} sözleşmesi sona erer",
+    "manualRenew": "{name} manuel yenileme {price}",
+    "manualAlarm": "{name} yakında sona eriyor (manuel yenileme)"
   },
   "invalidPerson": "Ad gerekli",
   "personNotFound": "Kişi bulunamadı",
@@ -55,7 +57,8 @@
   },
   "assistant": {
     "noKey": "Henüz DeepSeek API anahtarı ayarlanmadı.",
-    "badTool": "Desteklenmeyen işlem."
+    "badTool": "Desteklenmeyen işlem.",
+    "applyUncertain": "Kaydedilip kaydedilmediği doğrulanamadı. Yeniden denemeden önce defteri kontrol edin."
   },
   "invalidAvatar": "Geçersiz görsel",
   "avatarInvalid": "Meta veri içermeyen, kare PNG/WebP kullanın: en fazla 128×128 ve 64 KB. Yükleme: PNG/JPEG/WebP, en fazla 8 MB ve 40 megapiksel.",
@@ -72,6 +75,7 @@
     "interrupted": "Son yedekleme tamamlanmadı",
     "beforeRestoreFailed": "Geri yükleme öncesi yedek başarısız oldu; defter değişmedi: {error}"
   },
+  "writeConflict": "Veriler başka bir yerde güncellendi. En son sürüm yüklendi, lütfen tekrar deneyin.",
   "conflict": "Defter az önce başka bir yerde değiştirildi. Yenileyip tekrar deneyin.",
   "duplicateId": "İçe aktarmada yinelenen abonelik kimliği: {id}"
 }

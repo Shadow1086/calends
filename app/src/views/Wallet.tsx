@@ -6,7 +6,7 @@ import { CARD_KINDS, CardFace, faceClass } from '../components/PayCardFace.tsx';
 import { base } from '../base.ts';
 import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   activePhases,
   addDays,
@@ -28,14 +28,17 @@ import { toBaseAt } from '../../../shared/fx.ts';
 import { intlLocale } from '../../../shared/i18n.ts';
 import { BALANCE_KINDS, type AppState, type CardNetwork, type MethodKind, type PaymentMethod, type Subscription, type TopUp } from '../../../shared/types.ts';
 import { DatePicker } from '../components/DatePicker.tsx';
+import { EmptyState } from '../components/EmptyGraphic.tsx';
 import { IconButton, Cell, Group, Toolbar } from '../components/ui.tsx';
-import { ClearablePreview, LinkInput, NumInput, MoneyInput, Seg, Toggle } from '../components/inputs.tsx';
+import { ClearablePreview, LinkInput, NoteInput, NumInput, MoneyInput, Seg, Toggle } from '../components/inputs.tsx';
 import { Sheet } from '../components/overlays.tsx';
 import { Icon } from '../components/icons.tsx';
 import { MethodMark, NetworkMark, SubIcon } from '../components/marks.tsx';
 import { bankOf, brandOf, domainOf, KIND_BG, KIND_LABEL, liveSubs, methodName, NETWORKS } from '../derive.ts';
 import { deleteMethod, getState, mergeEdits, reorderMethods, saveMethod, today } from '../store.ts';
 import { run } from '../toast.ts';
+import { compressLogo } from '../handoff.ts';
+import { useRemoteImagePaste } from '../remote-icon.ts';
 import { methodReferences } from '../../../shared/ledger-edit.ts';
 import { go } from '../router.ts';
 import { BANKS } from '../../../shared/banks.ts';
@@ -211,7 +214,12 @@ export function Wallet({ state, today, onOpen }: { state: AppState; today: strin
 
   return (
     <>
-      <Toolbar title={t('wallet.title')} sub={t('wallet.sub', { count: state.methods.length })} onAdd={ro ? undefined : add} addLabel={t('wallet.add')}>
+      <Toolbar
+        title={t('wallet.title')}
+        sub={state.methods.length > 0 ? t('wallet.sub', { count: state.methods.length }) : undefined}
+        onAdd={ro ? undefined : add}
+        addLabel={t('wallet.add')}
+      >
         {!ro && (
           <button className="btn primary d-only" onClick={add}>
             <Icon name="plus" /> {t('wallet.add')}
@@ -219,60 +227,64 @@ export function Wallet({ state, today, onOpen }: { state: AppState; today: strin
         )}
       </Toolbar>
       <div className="page fade-in stack">
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragStart={() => setDragging(true)}
-          onDragCancel={() => setDragging(false)}
-          onDragEnd={(e: DragEndEvent) => {
-            setDragging(false);
-            const ids = state.methods.map((m) => m.id);
-            const from = ids.indexOf(String(e.active.id));
-            const to = e.over ? ids.indexOf(String(e.over.id)) : -1;
-            if (from < 0 || to < 0 || from === to) return;
-            run(() => reorderMethods(arrayMove(ids, from, to)), t('wallet.orderSaved'));
-          }}
-        >
-          <SortableContext items={state.methods.map((m) => m.id)} strategy={rectSortingStrategy} disabled={ro}>
-            <div className={`wallet-grid ${dragging ? 'dragging' : ''}`}>
-              {state.methods.map((m) => {
-                const liveHere = live.filter((s) => paysWith(s, m, today));
-                const r = runwayFor(m, state, today);
-                // 卡面角上写着卡的币种，没设余额的卡每月支出也按卡的币种写，与设了余额的卡一致
-                const monthly = sumTotals(liveHere.map((s) => monthlyTotal(state, s, today, m.id, false, m.currency)));
-                return (
-                  <SortableCard key={m.id} m={m} onOpen={() => setOpen(m.id)}>
-                    <CardFace
-                      m={m}
-                      // 设了余额的账户主数字是余额，右下是每月扣多少、还能扣几期；没有余额的卡主数字是每月支出
-                      label={r ? t('wallet.card.balance') : t('wallet.card.monthlySpend')}
-                      value={r ? <FxAmount plain total={r.partial.current} ccy={m.currency} /> : <FxAmount total={monthly} direction={-1} ccy={m.currency} />}
-                      right={
-                        r && r.monthlyDrain > 0
-                          ? t('wallet.runway.drain', { amount: formatTotal(r.partial.monthlyDrain, m.currency, { direction: -1, compact: true }) })
-                          : t('wallet.card.subs', { count: liveHere.length })
-                      }
-                      rightSub={
-                        !r && monthly.incomplete
-                          ? totalNote(monthly)
-                          : r && r.monthlyDrain > 0
-                            ? t('wallet.card.subs', { count: liveHere.length })
-                            : cardHint(m, r)
-                      }
-                    />
-                  </SortableCard>
-                );
-              })}
-              {/* 手机端工具栏不放新建：最后一张卡的位置留一个虚线占位 */}
-              {!ro && (
-                <button type="button" className="wallet-add" onClick={add}>
-                  <Icon name="plus" />
-                  {t('wallet.add')}
-                </button>
-              )}
-            </div>
-          </SortableContext>
-        </DndContext>
+        {state.methods.length === 0 ? (
+          <EmptyState kind="wallet" size="hero" title={t('wallet.sub', { count: 0 })} />
+        ) : (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragStart={() => setDragging(true)}
+            onDragCancel={() => setDragging(false)}
+            onDragEnd={(e: DragEndEvent) => {
+              setDragging(false);
+              const ids = state.methods.map((m) => m.id);
+              const from = ids.indexOf(String(e.active.id));
+              const to = e.over ? ids.indexOf(String(e.over.id)) : -1;
+              if (from < 0 || to < 0 || from === to) return;
+              run(() => reorderMethods(arrayMove(ids, from, to)), t('wallet.orderSaved'));
+            }}
+          >
+            <SortableContext items={state.methods.map((m) => m.id)} strategy={rectSortingStrategy} disabled={ro}>
+              <div className={`wallet-grid ${dragging ? 'dragging' : ''}`}>
+                {state.methods.map((m) => {
+                  const liveHere = live.filter((s) => paysWith(s, m, today));
+                  const r = runwayFor(m, state, today);
+                  // 卡面角上写着卡的币种，没设余额的卡每月支出也按卡的币种写，与设了余额的卡一致
+                  const monthly = sumTotals(liveHere.map((s) => monthlyTotal(state, s, today, m.id, false, m.currency)));
+                  return (
+                    <SortableCard key={m.id} m={m} onOpen={() => setOpen(m.id)}>
+                      <CardFace
+                        m={m}
+                        // 设了余额的账户主数字是余额，右下是每月扣多少、还能扣几期；没有余额的卡主数字是每月支出
+                        label={r ? t('wallet.card.balance') : t('wallet.card.monthlySpend')}
+                        value={r ? <FxAmount plain total={r.partial.current} ccy={m.currency} /> : <FxAmount total={monthly} direction={-1} ccy={m.currency} />}
+                        right={
+                          r && r.monthlyDrain > 0
+                            ? t('wallet.runway.drain', { amount: formatTotal(r.partial.monthlyDrain, m.currency, { direction: -1, compact: true }) })
+                            : t('wallet.card.subs', { count: liveHere.length })
+                        }
+                        rightSub={
+                          !r && monthly.incomplete
+                            ? totalNote(monthly)
+                            : r && r.monthlyDrain > 0
+                              ? t('wallet.card.subs', { count: liveHere.length })
+                              : cardHint(m, r)
+                        }
+                      />
+                    </SortableCard>
+                  );
+                })}
+                {/* 手机端工具栏不放新建：最后一张卡的位置留一个虚线占位 */}
+                {!ro && (
+                  <button type="button" className="wallet-add" onClick={add}>
+                    <Icon name="plus" />
+                    {t('wallet.add')}
+                  </button>
+                )}
+              </div>
+            </SortableContext>
+          </DndContext>
+        )}
 
         {/* 只列有关联计费订阅的余额；空着的账户（比如还没用上的美国区）不占位置 */}
         {state.methods.some((m) => {
@@ -621,7 +633,7 @@ function TopupSheet({ m, current, today, onClose }: { m: PaymentMethod; current:
               </span>
             </Cell>
             <Cell label={t('wallet.topup.note')}>
-              <input value={note} placeholder={t('wallet.topup.notePh')} onChange={(e) => setNote((e.target as HTMLInputElement).value)} />
+              <NoteInput value={note} placeholder={t('wallet.topup.notePh')} onValue={setNote} />
             </Cell>
           </Group>
         )}
@@ -746,7 +758,8 @@ function MethodEditor({ m, state, onClose }: { m: PaymentMethod; state: AppState
   const [pickedAsOf, setPickedAsOf] = useState<string>();
   // 打开时决定：编辑期间这张卡在别处被删，保存时报错而不是当新卡建回来
   const [isNew] = useState(() => !state.methods.some((x) => x.id === m.id));
-  const up = (p: Partial<PaymentMethod>) => setF({ ...f, ...p });
+  const [logoBusy, setLogoBusy] = useState(false);
+  const up = (p: Partial<PaymentMethod>) => setF((prev) => ({ ...prev, ...p }));
   const balanceKind = BALANCE_KINDS.includes(f.kind);
   const day = today();
   const recalibrated = f.balanceAsOf === day && (f.balance !== m.balance || m.balanceAsOf !== day);
@@ -772,7 +785,7 @@ function MethodEditor({ m, state, onClose }: { m: PaymentMethod; state: AppState
                 onConfirm={() => {
                   // 编辑期间新增了引用时，仍须先选择迁移目标。
                   if (methodReferences(getState(), m.id).length) return setDeleting(true);
-                  void run(async () => {
+                  return run(async () => {
                     await deleteMethod(m.id);
                     onClose();
                   }, t('wallet.editor.deleted'));
@@ -787,7 +800,7 @@ function MethodEditor({ m, state, onClose }: { m: PaymentMethod; state: AppState
           </button>
           <button
             className="btn primary"
-            disabled={!f.name.trim()}
+            disabled={!f.name.trim() || logoBusy}
             onClick={() =>
               run(async () => {
                 const edited = { ...f, name: f.name.trim() };
@@ -856,7 +869,7 @@ function MethodEditor({ m, state, onClose }: { m: PaymentMethod; state: AppState
               <MethodMark m={f} size={28} />
             </Cell>
           ) : (
-            <LogoField f={f} up={up} />
+            <LogoField f={f} up={up} onBusy={setLogoBusy} />
           )}
           <Cell label={t('wallet.editor.currency')}>
             <CurrencySelect value={f.currency} onChange={(c) => up({ currency: c })} />
@@ -967,25 +980,22 @@ function MethodEditor({ m, state, onClose }: { m: PaymentMethod; state: AppState
  * 自定义 logo：上传图片（缩到 160px 存进数据里）、粘贴图片链接，或直接用官网图标。
  * 横向字标（如 BYBIT）勾上「横向字标」，卡面上会按宽版显示。
  */
-function LogoField({ f, up }: { f: PaymentMethod; up: (p: Partial<PaymentMethod>) => void }) {
+function LogoField({ f, up, onBusy }: { f: PaymentMethod; up: (p: Partial<PaymentMethod>) => void; onBusy?: (busy: boolean) => void }) {
   const file = useRef<HTMLInputElement>(null);
+  const remote = useRemoteImagePaste({
+    compress: compressLogo,
+    onSave: (logo) => up({ logo }),
+    onFallback: (logo) => up({ logo }),
+  });
+  useEffect(() => {
+    onBusy?.(remote.busy);
+    return () => onBusy?.(false);
+  }, [remote.busy, onBusy]);
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.target as HTMLInputElement;
     const fl = input.files?.[0];
     input.value = '';
-    if (!fl) return;
-    const img = new Image();
-    img.onload = () => {
-      const max = 160;
-      const k = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width * k);
-      c.height = Math.round(img.height * k);
-      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
-      up({ logo: c.toDataURL('image/png') });
-      URL.revokeObjectURL(img.src);
-    };
-    img.src = URL.createObjectURL(fl);
+    if (fl) void remote.runFile(fl);
   };
   const favicon = domainOf(f.url);
   let source = t('wallet.logo.none');
@@ -1003,13 +1013,30 @@ function LogoField({ f, up }: { f: PaymentMethod; up: (p: Partial<PaymentMethod>
         <span className="cell-r">
           <LinkInput
             value={f.logo?.startsWith('data:') ? '' : (f.logo ?? '')}
+            placeholder={remote.busy ? t('editor.field.iconSaving') : undefined}
             aria-label={t('wallet.logo.link')}
-            onChange={(e) => up({ logo: (e.target as HTMLInputElement).value.trim() || undefined })}
+            disabled={remote.busy}
+            onChange={(e) => {
+              remote.cancel();
+              up({ logo: (e.target as HTMLInputElement).value.trim() || undefined });
+            }}
+            onPaste={remote.onPaste}
           />
-          <button type="button" className="chip-btn" onClick={() => file.current?.click()}>
+          <button type="button" className="chip-btn" disabled={remote.busy} onClick={() => file.current?.click()}>
             {t('wallet.logo.upload')}
           </button>
-          <ClearablePreview label={t('wallet.logo.clear')} onClear={f.logo?.startsWith('data:') ? () => up({ logo: undefined }) : undefined}>
+          <ClearablePreview
+            label={t('wallet.logo.clear')}
+            disabled={remote.busy}
+            onClear={
+              f.logo?.startsWith('data:')
+                ? () => {
+                    remote.cancel();
+                    up({ logo: undefined });
+                  }
+                : undefined
+            }
+          >
             <MethodMark m={f} size={32} />
           </ClearablePreview>
           <input ref={file} type="file" accept="image/*" hidden onChange={onFile} />

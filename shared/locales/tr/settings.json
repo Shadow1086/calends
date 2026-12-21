@@ -32,8 +32,7 @@
     "monday": "Pazartesi",
     "sunday": "Pazar",
     "telemetry": "Anonim kullanım istatistikleri",
-    "telemetryForcedOff": "Bu kurulumda kapalı",
-    "telemetryNote": "Yalnızca kullanım ve sürüm bilgisi sayılır. Abonelikleriniz, tutarlar ve defter verileriniz asla toplanmaz."
+    "telemetryNote": "Yalnızca kullanım sayısı, sürüm, dil ve dağıtım yöntemi kaydedilir."
   },
   "sidebar": {
     "thisMonth": "Bu ay",
@@ -191,7 +190,10 @@
     "kind": {
       "email": {
         "name": "E-posta",
-        "help": "Cloudflare Email Sending ile gönderilir; alan adınızın Cloudflare'de doğrulanmış olması gerekir"
+        "help": "Cloudflare üzerinde Cloudflare Email Sending (EMAIL bağlaması + MAIL_FROM), Docker / kendi sunucunuzda ise SMTP_HOST ortam değişkenlerini kullanır.",
+        "readySmtp": "SMTP yapılandırıldı (gönderen {from}). Gönderimi doğrulamak için Test düğmesine tıklayın.",
+        "readyCloudflare": "Cloudflare Email Sending yapılandırıldı (gönderen {from}). Gönderimi doğrulamak için Test düğmesine tıklayın.",
+        "invalid": "Sunucu e-posta yapılandırma hatası: {error}"
       },
       "telegram": {
         "chatIdPlaceholder": "Kullanıcı ID'niz veya grup ID'si",
@@ -232,7 +234,7 @@
       "webhook": {
         "name": "Özel webhook",
         "header": "Ek başlık",
-        "help": "POST JSON: subject, intro, sections, text, markdown, url"
+        "help": "POST JSON: subject, intro, sections, text, markdown, html, inlineHtml, attachments, url"
       }
     }
   },
@@ -260,7 +262,10 @@
     "revoke": "Çıkış yap",
     "revoked": "Çıkış yapıldı",
     "lastUsed": "Son kullanım: {time}",
+    "lastSynced": "Son eşitleme {time}",
     "addedAt": "Eklenme: {time}",
+    "confirmRemove": "Kaldırılsın mı?",
+    "removing": "Kaldırılıyor",
     "remove": "Kaldır",
     "rename": "Yeniden adlandır",
     "removed": "Kaldırıldı",
@@ -290,7 +295,48 @@
     "passwordFoot": "En az 8 karakter. Değiştirmek, bu cihaz dışındaki tüm cihazlardan çıkış yapar.",
     "currentPassword": "Mevcut parola",
     "newPassword": "Yeni parola",
-    "confirmPassword": "Yeni parolayı onaylayın"
+    "confirmPassword": "Yeni parolayı onaylayın",
+    "apps": {
+      "sectionTitle": "Cihaz bağlantıları",
+      "foot": "Calends uygulamaları bu sunucuyla kendi belirteçleriyle eşitlenir. Belirteç yalnızca eşitleme içindir; web yönetimine ve yapay zekâ araçlarına erişemez.",
+      "name": "Ad",
+      "generate": "Oluştur",
+      "cancel": "İptal",
+      "done": "Bitti",
+      "server": "Sunucu",
+      "token": "Belirteç",
+      "tokenOnce": "Sunucuyu ve belirteci Calends uygulamasına girin. Belirteç yalnızca bir kez gösterilir; kopyalamak için dokunun.",
+      "copied": "Kopyalandı",
+      "removed": "Kaldırıldı",
+      "entry": "Calends App'i bağla",
+      "pair": "Telefonu bağla",
+      "scan": "Telefonunuzda Calends uygulamasını açın ve bu kodu tarayın.",
+      "expiresIn": "{time} içinde sona erer",
+      "expired": "Bu kodun süresi doldu",
+      "regenerate": "Yeni kod",
+      "manual": "Kodu elle gir",
+      "backToQr": "QR koda dön",
+      "manualHint": "Uygulamada kendi sunucunuzu seçin, kopyalamak için dokunun.",
+      "copy": "Kopyala",
+      "code": "Eşleştirme kodu",
+      "localHttpWarn": "HTTP, eşleştirme kodunu ve defter verilerini şifrelemeden iletir. Yalnızca güvendiğiniz bir yerel ağda kullanın.",
+      "httpsWarn": "Genel sunucular için HTTPS gerekir. Bu sunucuyu HTTPS ile açıp yeni bir eşleştirme kodu oluşturun.",
+      "connected": "{name} bağlandı",
+      "advanced": "Elle token oluştur",
+      "title": "Calends App",
+      "moveToBottom": "En alta taşı",
+      "movedToBottom": "Ayarların en altına taşındı—istediğiniz zaman açabilirsiniz.",
+      "connectDevice": "Cihaz bağla",
+      "pinToTop": "Üste taşı",
+      "download": "Uygulamayı indir",
+      "syncDescription": "Defterini iPhone ve iPad’de eşzamanla",
+      "dismiss": "Gizle veya daralt",
+      "hideEntry": "Gizle",
+      "hidden": "Cihaz bağlantıları gizlendi",
+      "restoreEntry": "Cihaz bağlantılarını tekrar göster",
+      "openInApp": "Calends içinde aç",
+      "link": "Eşleştirme bağlantısı"
+    }
   },
   "cat": {
     "title": "Kategoriler",
@@ -493,7 +539,52 @@
     "howOther": "Calends'in kurulu olduğu yerde yükseltin; buradan güncellenemez.",
     "backup": "Önce yedeği dışa aktarın.",
     "fullNotes": "Tüm sürüm notları",
-    "allReleases": "Tüm sürümler"
+    "allReleases": "Tüm sürümler",
+    "auto": "Otomatik güncellemeler",
+    "updating": "Güncelleniyor…",
+    "rolledBackBadge": "Geri alındı",
+    "installNow": "v{version} sürümüne güncelle",
+    "confirm": "Calends verilerinizi yedekleyip v{version} sürümünü kuracak ve birkaç saniye yeniden başlatılacak. Devam edilsin mi?",
+    "confirmOk": "Şimdi güncelle",
+    "building": "Sürüm paketi hâlâ derleniyor. Birkaç dakika sonra tekrar deneyin.",
+    "recheck": "Tekrar denetle",
+    "reconnecting": "Calends yeniden başlatılıyor… yeni sürüm bekleniyor.",
+    "reloading": "v{version} sürümüne güncellendi. Sayfa yenileniyor…",
+    "stayOpen": "Güncelleme sırasında hizmet kısa süreliğine duraklayacaktır.",
+    "rolledBack": "v{target} güncellemesi başarısız oldu. Verileriniz korunarak v{from} sürümüne dönüldü.",
+    "updateFailed": "Güncelleme başarısız oldu.",
+    "enableInstaller": "Ayarlar üzerinden tek tıkla güncellemeyi etkinleştirmek için bu komutu bir kez çalıştırın.",
+    "basePathNote": "Alt yol (BASE_PATH) kurulumları tek tıkla ön derlemeli güncellemeyi desteklemez.",
+    "autoEnabled": "Otomatik güncellemeler açıldı",
+    "autoDisabled": "Otomatik güncellemeler kapatıldı",
+    "phase": {
+      "queued": "Güncelleme hazırlanıyor…",
+      "checking": "Sürüm bildirimi denetleniyor…",
+      "verifying": "İmza doğrulanıyor…",
+      "downloading": "Paket indiriliyor…",
+      "stopping": "Hizmet durduruluyor…",
+      "backing_up": "Veriler yedekleniyor…",
+      "installing": "v{version} kuruluyor…",
+      "starting": "Yeni sürüm başlatılıyor…",
+      "verifying_health": "Yeni sürüm doğrulanıyor…"
+    },
+    "cfConfig": "Cloudflare güncellemeleri",
+    "cfConfigured": "Yapılandırıldı",
+    "cfNotConfigured": "Ayarlanmadı",
+    "cfTitle": "Cloudflare güncelleme ayarları",
+    "cfHint": "Workers Scripts: Edit izni Cloudflare hesap düzeyinde geçerlidir. Belirteci D1 içinde saklamamak için CF_UPDATE_API_TOKEN Worker sırrını kullanın veya manuel güncellemeden sonra iptal edin.",
+    "cfAccountId": "Account ID",
+    "cfScriptName": "Worker adı",
+    "cfToken": "API belirteci",
+    "cfTokenKept": "Kaydedildi (korumak için boş bırakın)",
+    "cfSave": "Doğrula ve kaydet",
+    "cfSaved": "Cloudflare güncelleme ayarları kaydedildi",
+    "cfClear": "Temizle",
+    "cfCleared": "Cloudflare güncelleme ayarları temizlendi",
+    "cfOpenConfig": "Cloudflare belirtecini ayarla",
+    "rollbackNow": "v{version} sürümüne dön",
+    "rollbackConfirm": "Cloudflare Worker trafiği v{version} sürümüne döndürülsün mü?",
+    "rollbackDone": "v{version} sürümüne dönüldü. Yenileniyor…"
   },
   "autobackup": {
     "title": "Otomatik yedekleme",

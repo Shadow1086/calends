@@ -85,6 +85,7 @@
     "method": "Moyen de paiement",
     "purchased": "Date d’achat",
     "start": "Date de début",
+    "subscriptionStart": "Début de l’abonnement",
     "region": "Région",
     "trialEnd": "Fin de l’essai",
     "end": "Se termine le",
@@ -106,12 +107,20 @@
     "iconImage": "Icône image",
     "iconUpload": "Importer",
     "iconChange": "Changer l'icône",
-    "iconUploadHelp": "Importez un PNG/JPEG/WebP (8 Mo max.), réduit à 128 px ; vous pouvez aussi glisser ou coller une image",
+    "iconUploadHelp": "Importez un PNG/JPEG/WebP (8 Mo max.), réduit à 128 px ; vous pouvez aussi glisser ou coller une image ou son lien",
     "iconClear": "Effacer",
     "iconUploadInvalid": "Image inutilisable : choisissez un PNG/JPEG/WebP de 8 Mo maximum",
     "iconUploadTooLarge": "L’image dépasse encore 64 Ko après compression : essayez une image plus simple, comme un logo sur fond transparent",
+    "iconSaving": "Enregistrement…",
+    "iconSavedLocal": "Icône en ligne enregistrée localement",
+    "iconFetchFailed": "Impossible de télécharger cette icône en ligne",
+    "iconFetchFallback": "Impossible d’enregistrer localement ; lien conservé",
     "billing": "Paiement",
-    "settlement": "Factures et paiements"
+    "settlement": "Factures et paiements",
+    "renewal": "Renouvellement",
+    "originalDue": "Date initiale",
+    "alignedDue": "Selon le début",
+    "manualDue": "Échéance actuelle"
   },
   "share": {
     "none": "Moi seul",
@@ -222,6 +231,8 @@
     "now": "aujourd’hui",
     "initial": "Initial",
     "priceChange": "Changement de prix {date}",
+    "recalculateBilling": "Les prélèvements sont toujours estimés à partir du {date}. Les recalculer à partir du {start} ?",
+    "savePriceFirst": "La phase en cours va changer. Enregistrez d’abord le nouveau prix.",
     "outsidePayments": "{count} paiement(s) existant(s) seront hors de la période de service. Continuer en conservant leurs dates, montants et phase ?",
     "editPrice": "Modifier le prix à compter du {date}",
     "deletePrice": "Supprimer ce prix ? Le prix précédent sera appliqué jusqu’au prochain changement.",
@@ -263,7 +274,8 @@
     "sources": "Payé avec",
     "addSource": "Ajouter une source",
     "splitOk": "Total {amount}",
-    "splitLeft": "Reste à répartir : {amount}"
+    "splitLeft": "Reste à répartir : {amount}",
+    "previewLimit": "L’aperçu affiche jusqu’à 120 périodes. L’enregistrement utilise le montant total."
   },
   "timeline": {
     "home": "Revenir à aujourd’hui (ou double-cliquez sur la frise)"
@@ -306,6 +318,15 @@
     "chooseSub": "Abonnement",
     "priceHint": "Laissez à 0 pour un avantage inclus, ou saisissez un prix pour une option payante.",
     "unlink": "Dissocier",
-    "remove": "Retirer"
+    "remove": "Retirer",
+    "end": "Fin de l'offre",
+    "afterEnd": "Après expiration",
+    "afterStop": "Terminer",
+    "afterFull": "Passer au plein tarif",
+    "fullPrice": "Plein tarif"
+  },
+  "renewal": {
+    "auto": "Automatique",
+    "manual": "Manuel"
   }
 }

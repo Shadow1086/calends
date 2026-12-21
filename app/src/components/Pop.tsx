@@ -1,6 +1,28 @@
 import type { CSSProperties, ReactNode, RefObject } from 'react';
-import { useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { Dialog, Modal, ModalOverlay, Popover } from 'react-aria-components';
+import { isExternalPopScroll, type NestedOverlayContains } from './pop-scroll.ts';
+import { attachSheetDrag, isDragInputTarget } from './sheet-drag.ts';
+
+type RegisterNestedOverlay = (contains: NestedOverlayContains) => () => void;
+const PopParentContext = createContext<RegisterNestedOverlay | null>(null);
+
+/**
+ * 将嵌套在 Pop React 子树内、但通过 portal 挂到 document.body 的子覆盖层（如子 Pop、子 Sheet）注册给祖先 Pop，
+ * 避免其内部滚动被外层 Pop 误判为「弹层外滚动」而意外关闭。
+ */
+export function usePopNestedOverlay(ref: RefObject<HTMLElement | null>, ancestorSelector?: string) {
+  const register = useContext(PopParentContext);
+  useLayoutEffect(() => {
+    if (!register) return;
+    return register((target) => {
+      const el = ref.current;
+      if (!el) return false;
+      const root = ancestorSelector ? (el.closest(ancestorSelector) ?? el) : el;
+      return root.contains(target);
+    });
+  }, [register, ref, ancestorSelector]);
+}
 
 /** 窄屏时弹层贴底显示（与之前的选择器一致） */
 const MOBILE = 560;
@@ -51,15 +73,63 @@ export function Pop({
 }) {
   // 打开那一刻决定用哪种形态，打开期间不来回切换
   const [mobile] = useState(() => window.innerWidth < MOBILE);
+  const dialog = useRef<HTMLDivElement>(null);
+  const dismiss = useEffectEvent(() => onClose());
+  const parentRegister = useContext(PopParentContext);
+  const [nestedChecks] = useState(() => new Set<NestedOverlayContains>());
+  const registerChild = useCallback<RegisterNestedOverlay>(
+    (contains) => {
+      nestedChecks.add(contains);
+      const unregisterParent = parentRegister?.(contains);
+      return () => {
+        nestedChecks.delete(contains);
+        unregisterParent?.();
+      };
+    },
+    [nestedChecks, parentRegister],
+  );
+  usePopNestedOverlay(dialog);
   // 调用方在打开时用 fitBelowSheetHead 算好方向和高度：此时不再自动翻转
   const fit = !!maxHeight;
   const change = (o: boolean) => !o && onClose();
+  // 桌面端弹出层打开后，光标在弹层外滚动主页面说明视线已回到主界面，及时收起浮层；
+  // 嵌套在当前弹层里的子 Pop / 子 Sheet 虽然经 portal 挂在 body 下，但属于当前弹层体系，内部滚动不关闭外层。
+  useEffect(() => {
+    if (mobile) return;
+    const onScroll = (e: Event) => {
+      const target = e.target;
+      if (dialog.current && target instanceof Node && dialog.current.contains(target)) return;
+      if (!isExternalPopScroll(target, dialog.current, nestedChecks)) return;
+      dismiss();
+    };
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => window.removeEventListener('scroll', onScroll, { capture: true });
+  }, [mobile, nestedChecks]);
+  useEffect(() => {
+    if (!mobile || !dialog.current) return;
+    const sheet = dialog.current;
+    const scrim = sheet.closest<HTMLElement>('.dp-scrim');
+    return attachSheetDrag({
+      sheet,
+      scrim,
+      enabled: () => true,
+      canStart: (target, clientY) => {
+        if (isDragInputTarget(target)) return false;
+        const el = target instanceof Element ? target : null;
+        if (el?.closest('.pop-grab, .dp-head, .period-pop-head')) return true;
+        return clientY - sheet.getBoundingClientRect().top <= 40;
+      },
+      onDismiss: () => dismiss(),
+    });
+  }, [mobile]);
+  const content = <PopParentContext.Provider value={registerChild}>{children}</PopParentContext.Provider>;
   if (mobile)
     return (
       <ModalOverlay className="dp-scrim" isOpen onOpenChange={change} isDismissable>
         <Modal className="pop-shell">
-          <Dialog aria-label={label} className={`dp-pop mobile ${className}`}>
-            {children}
+          <Dialog ref={dialog} aria-label={label} className={`dp-pop mobile ${className}`}>
+            <div className="pop-grab" aria-hidden="true" data-snapshot-hide />
+            {content}
           </Dialog>
         </Modal>
       </ModalOverlay>
@@ -76,8 +146,8 @@ export function Pop({
       offset={OFFSET}
       containerPadding={PADDING}
     >
-      <Dialog aria-label={label} className={`dp-pop ${fit ? 'fit' : ''} ${className}`} style={style}>
-        {children}
+      <Dialog ref={dialog} aria-label={label} className={`dp-pop ${fit ? 'fit' : ''} ${className}`} style={style}>
+        {content}
       </Dialog>
     </Popover>
   );

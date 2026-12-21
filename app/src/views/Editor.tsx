@@ -3,7 +3,7 @@ import { ConfirmButton } from '../components/ConfirmButton.tsx';
 import { useEditorDraft } from './editor/useEditorDraft.ts';
 import { prepareEditorSave, mergeEditorSave } from './editor/save.ts';
 
-import { ArrowUpRight, ReceiptText } from 'lucide-react';
+import { ArrowUpRight, ReceiptText } from '../components/ui-icons.tsx';
 import type { AssistantConfigView } from '../../../shared/deepseek.ts';
 import { cachedAssistantConfigured, compressImage, handoff, loadAssistantConfigured } from '../handoff.ts';
 import { t } from '../../../shared/i18n.ts';
@@ -13,13 +13,14 @@ import type { AppState, Subscription } from '../../../shared/types.ts';
 import { ask, Sheet } from '../components/overlays.tsx';
 import { useSubmit } from '../components/inputs.tsx';
 
-import { pauseDay } from '../../../shared/billing.ts';
-import { affectedPriceCharges } from '../../../shared/phases.ts';
+import { currentPhase, pauseDay, phaseSubs } from '../../../shared/billing.ts';
+import { cnDateFull } from '../../../shared/format.ts';
+import { affectedPriceCharges, canShiftPhaseBilling, correctPhaseStart, paymentsOutsideMovedPhase } from '../../../shared/phases.ts';
 import { ChangePanel } from '../components/ChangePanel.tsx';
 
 import { currentRoute } from '../router.ts';
-import { api, deleteSub, getState, savePerson, saveSettings, saveSub } from '../store.ts';
-import { run } from '../toast.ts';
+import { api, deleteSub, getState, savePerson, saveSettings, saveSub, saveSubsBatch } from '../store.ts';
+import { run, toast } from '../toast.ts';
 import { linkPerson } from './person-fields.tsx';
 
 import { writeDraft } from './editor/draft.ts';
@@ -54,6 +55,30 @@ export function Editor({ sub, state, today, onClose }: { sub: Subscription; stat
   };
 
   const [busy, submit] = useSubmit();
+  const [iconBusy, setIconBusy] = useState(false);
+  const editStart = async (start: string, nextStart: string) => {
+    if (!priceValid) return;
+    try {
+      if (nextStart === start) {
+        // 旧记录可能只改过开始日。重选同一天时，先确认是否要改动原有推算。
+        const anchor = phaseSubs(f).find((v) => v.start === start)?.billingStart;
+        if (!anchor || anchor === start || !canShiftPhaseBilling(f, start)) return;
+        if (!(await ask(t('editor.history.recalculateBilling', { date: cnDateFull(anchor), start: cnDateFull(start) })))) return;
+      }
+      const next = correctPhaseStart(f, start, nextStart, today);
+      const cur = currentPhase(f, today).start;
+      const samePhase = currentPhase(next, today).start === (cur === start ? nextStart : cur);
+      if (!samePhase && f.price !== basePrice) {
+        toast(t('editor.history.savePriceFirst'), 'error');
+        return;
+      }
+      const outside = paymentsOutsideMovedPhase(f, next);
+      if (outside.length && !(await ask(t('editor.history.outsidePayments', { count: outside.length })))) return;
+      setF(next, samePhase);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e), 'error');
+    }
+  };
   const save = async () => {
     if (!priceValid) return;
     let out: Subscription;
@@ -88,39 +113,27 @@ export function Editor({ sub, state, today, onClose }: { sub: Subscription; stat
           const err = validateExistingChildLink(target, final, item.follow, curSubs, today);
           if (err) throw new Error(err);
         }
-        // 先解除要解绑的子订阅，再保存主订阅，最后写入新增/新挂上的子订阅
-        const doneUnlink = new Set<string>();
-        const doneUpsert = new Set<string>();
-        try {
-          for (const childId of linked.unlink) {
-            const cur = getState().subscriptions.find((x) => x.id === childId);
-            if (cur) {
-              const next = unlinkChildSub(cur, final.id, today);
-              if (next !== cur) await saveSub(next);
-            }
-            doneUnlink.add(childId);
+        // 有子订阅关联变更时走单事务批量提交（解绑子卡 → 主卡 → 新建/挂接子卡一次原子落库），杜绝半成功状态
+        const batch: Subscription[] = [];
+        for (const childId of linked.unlink) {
+          const cur = getState().subscriptions.find((x) => x.id === childId);
+          if (cur) {
+            const next = unlinkChildSub(cur, final.id, today);
+            if (next !== cur) batch.push(next);
           }
-          await saveSub(final);
-          if (link.after) await savePerson(link.after);
-          for (const item of linked.upsert) {
-            if (item.kind === 'new') {
-              await saveSub(buildLinkedChildSub(item, final, today));
-              doneUpsert.add(item.id);
-            } else {
-              const cur = getState().subscriptions.find((x) => x.id === item.subId);
-              if (cur) await saveSub(applyChildLink(cur, final.id, item.follow, today));
-              doneUpsert.add(item.subId);
-            }
-          }
-        } catch (e) {
-          if (doneUnlink.size || doneUpsert.size) {
-            setLinked((prev) => ({
-              unlink: prev.unlink.filter((id) => !doneUnlink.has(id)),
-              upsert: prev.upsert.filter((x) => !doneUpsert.has(x.kind === 'new' ? x.id : x.subId)),
-            }));
-          }
-          throw e;
         }
+        batch.push(final);
+        for (const item of linked.upsert) {
+          if (item.kind === 'new') {
+            batch.push(buildLinkedChildSub(item, final, today));
+          } else {
+            const cur = getState().subscriptions.find((x) => x.id === item.subId);
+            if (cur) batch.push(applyChildLink(cur, final.id, item.follow, today));
+          }
+        }
+        if (batch.length > 1) await saveSubsBatch(batch);
+        else await saveSub(final);
+        if (link.after) await savePerson(link.after);
         writeDraft(key, undefined);
         onClose();
       },
@@ -153,7 +166,7 @@ export function Editor({ sub, state, today, onClose }: { sub: Subscription; stat
                   for (const f of anchored)
                     await relinkFile(f, { subId: sub.id, kind: f.kind ?? 'sub', date: f.kind === 'sub' ? null : (f.date ?? null) }).catch(() => {});
                 };
-                run(
+                return run(
                   async () => {
                     await deleteSub(sub.id);
                     writeDraft(key, undefined);
@@ -182,7 +195,7 @@ export function Editor({ sub, state, today, onClose }: { sub: Subscription; stat
           >
             {t('common.cancel')}
           </button>
-          <button className="btn primary" disabled={busy || !f.name.trim() || !priceValid} onClick={() => void submit(save)}>
+          <button className="btn primary" disabled={busy || iconBusy || !f.name.trim() || !priceValid} onClick={() => void submit(save)}>
             {isNew ? t('common.add') : t('common.done')}
           </button>
         </>
@@ -232,7 +245,11 @@ export function Editor({ sub, state, today, onClose }: { sub: Subscription; stat
           setStop={setStop}
           linked={linked}
           setLinked={setLinked}
-          history={!isNew && <ChangePanel key={historyReset} f={f} setF={setF} state={state} today={today} onPriceValidity={setPriceValid} />}
+          onIconBusy={setIconBusy}
+          onStart={editStart}
+          history={
+            !isNew && <ChangePanel key={historyReset} onStart={editStart} f={f} setF={setF} state={state} today={today} onPriceValidity={setPriceValid} />
+          }
         />
       </div>
     </Sheet>

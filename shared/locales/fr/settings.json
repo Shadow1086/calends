@@ -32,8 +32,7 @@
     "monday": "Lundi",
     "sunday": "Dimanche",
     "telemetry": "Statistiques d’utilisation anonymes",
-    "telemetryForcedOff": "Désactivées pour cette installation",
-    "telemetryNote": "Seuls l’usage et la version sont comptés. Vos abonnements, montants et données du registre ne sont jamais collectés."
+    "telemetryNote": "Seuls le nombre d’utilisations, la version, la langue et le mode de déploiement sont comptabilisés."
   },
   "sidebar": {
     "thisMonth": "Ce mois-ci",
@@ -191,7 +190,10 @@
     "kind": {
       "email": {
         "name": "E-mail",
-        "help": "Envoyé via Cloudflare Email Sending ; votre domaine doit être vérifié sur Cloudflare"
+        "help": "Utilise Cloudflare Email Sending (binding EMAIL + MAIL_FROM) sur Cloudflare, ou les variables d'environnement SMTP_HOST en Docker / auto-hébergement.",
+        "readySmtp": "SMTP est configuré (expéditeur {from}). Cliquez sur Tester pour vérifier la livraison.",
+        "readyCloudflare": "Cloudflare Email Sending est configuré (expéditeur {from}). Cliquez sur Tester pour vérifier la livraison.",
+        "invalid": "Erreur de configuration e-mail du serveur : {error}"
       },
       "telegram": {
         "chatIdPlaceholder": "Votre ID utilisateur ou de groupe",
@@ -232,7 +234,7 @@
       "webhook": {
         "name": "Webhook personnalisé",
         "header": "En-tête supplémentaire",
-        "help": "POST JSON : subject, intro, sections, text, markdown, url"
+        "help": "POST JSON : subject, intro, sections, text, markdown, html, inlineHtml, attachments, url"
       }
     }
   },
@@ -260,7 +262,10 @@
     "revoke": "Déconnecter",
     "revoked": "Déconnecté",
     "lastUsed": "Dernière utilisation {time}",
+    "lastSynced": "Dernière synchronisation le {time}",
     "addedAt": "Ajoutée {time}",
+    "confirmRemove": "Retirer ?",
+    "removing": "Retrait…",
     "remove": "Supprimer",
     "rename": "Renommer",
     "removed": "Supprimée",
@@ -290,7 +295,48 @@
     "passwordFoot": "8 caractères minimum. Le changer déconnecte tous les appareils sauf celui-ci.",
     "currentPassword": "Mot de passe actuel",
     "newPassword": "Nouveau mot de passe",
-    "confirmPassword": "Confirmer le nouveau mot de passe"
+    "confirmPassword": "Confirmer le nouveau mot de passe",
+    "apps": {
+      "sectionTitle": "Connexion des appareils",
+      "foot": "Les applications Calends se synchronisent avec ce serveur grâce à leur propre jeton. Il sert uniquement à la synchronisation et n’a pas accès à l’administration web ni aux outils d’IA.",
+      "name": "Nom",
+      "generate": "Générer",
+      "cancel": "Annuler",
+      "done": "Terminé",
+      "server": "Serveur",
+      "token": "Jeton",
+      "tokenOnce": "Saisissez le serveur et le jeton dans l’application Calends. Le jeton n’est affiché qu’une fois ; touchez pour copier.",
+      "copied": "Copié",
+      "removed": "Supprimé",
+      "entry": "Connecter Calends App",
+      "pair": "Connecter un téléphone",
+      "scan": "Ouvrez l'app Calends sur votre téléphone et scannez ce code.",
+      "expiresIn": "Expire dans {time}",
+      "expired": "Ce code a expiré",
+      "regenerate": "Nouveau code",
+      "manual": "Saisir le code manuellement",
+      "backToQr": "Retour au code QR",
+      "manualHint": "Dans l’app, choisissez votre serveur puis touchez pour copier.",
+      "copy": "Copier",
+      "code": "Code d'association",
+      "localHttpWarn": "Avec HTTP, le code de jumelage et les données du registre circulent en clair. Utilisez HTTP uniquement sur un réseau local de confiance.",
+      "httpsWarn": "Les serveurs publics nécessitent HTTPS. Ouvrez ce serveur en HTTPS et générez un nouveau code de jumelage.",
+      "connected": "{name} connecté",
+      "advanced": "Générer un jeton manuellement",
+      "title": "Calends App",
+      "moveToBottom": "Placer en bas",
+      "movedToBottom": "Déplacé en bas des réglages — réouvrable à tout moment.",
+      "connectDevice": "Connecter un appareil",
+      "pinToTop": "Replacer en haut",
+      "download": "Télécharger l’app",
+      "syncDescription": "Synchronisez vos comptes sur iPhone et iPad",
+      "dismiss": "Masquer ou réduire",
+      "hideEntry": "Masquer",
+      "hidden": "Connexion des appareils masquée",
+      "restoreEntry": "Réafficher la connexion des appareils",
+      "openInApp": "Ouvrir dans Calends",
+      "link": "Lien d’appairage"
+    }
   },
   "cat": {
     "title": "Catégories",
@@ -493,7 +539,52 @@
     "howOther": "Mettez à jour là où Calends est déployé ; impossible de le faire d’ici.",
     "backup": "Exportez d’abord une sauvegarde.",
     "fullNotes": "Notes de version complètes",
-    "allReleases": "Toutes les versions"
+    "allReleases": "Toutes les versions",
+    "auto": "Mises à jour automatiques",
+    "updating": "Mise à jour…",
+    "rolledBackBadge": "Restauré",
+    "installNow": "Mettre à jour vers v{version}",
+    "confirm": "Calends va sauvegarder votre registre, installer v{version} et redémarrer quelques secondes. Continuer ?",
+    "confirmOk": "Mettre à jour",
+    "building": "Le paquet de version est encore en cours de compilation. Réessayez dans quelques minutes.",
+    "recheck": "Vérifier à nouveau",
+    "reconnecting": "Redémarrage de Calends… en attente de la nouvelle version.",
+    "reloading": "Mis à jour vers v{version}. Rechargement…",
+    "stayOpen": "Le service sera brièvement interrompu pendant la mise à jour.",
+    "rolledBack": "Échec de la mise à jour vers v{target}. v{from} a été restaurée avec vos données intactes.",
+    "updateFailed": "La mise à jour a échoué.",
+    "enableInstaller": "Exécutez cette commande une fois pour mettre à jour et activer les mises à jour depuis les paramètres.",
+    "basePathNote": "Les déploiements en sous-chemin (BASE_PATH) ne prennent pas en charge la mise à jour en un clic.",
+    "autoEnabled": "Mises à jour automatiques activées",
+    "autoDisabled": "Mises à jour automatiques désactivées",
+    "phase": {
+      "queued": "Préparation de la mise à jour…",
+      "checking": "Vérification du manifeste…",
+      "verifying": "Vérification de la signature…",
+      "downloading": "Téléchargement du paquet…",
+      "stopping": "Arrêt du service…",
+      "backing_up": "Sauvegarde du registre…",
+      "installing": "Installation de v{version}…",
+      "starting": "Démarrage de la nouvelle version…",
+      "verifying_health": "Vérification de la nouvelle version…"
+    },
+    "cfConfig": "Mises à jour Cloudflare",
+    "cfConfigured": "Configuré",
+    "cfNotConfigured": "Non configuré",
+    "cfTitle": "Paramètres de mise à jour Cloudflare",
+    "cfHint": "Workers Scripts: Edit s’applique au niveau du compte Cloudflare. Pour ne pas stocker le jeton dans D1, utilisez le secret Worker CF_UPDATE_API_TOKEN ou un compte dédié et révoquez-le après mise à jour.",
+    "cfAccountId": "Account ID",
+    "cfScriptName": "Nom du Worker",
+    "cfToken": "Jeton API",
+    "cfTokenKept": "Enregistré (laisser vide pour conserver)",
+    "cfSave": "Vérifier et enregistrer",
+    "cfSaved": "Paramètres Cloudflare enregistrés",
+    "cfClear": "Effacer",
+    "cfCleared": "Paramètres Cloudflare effacés",
+    "cfOpenConfig": "Configurer le jeton Cloudflare",
+    "rollbackNow": "Revenir à v{version}",
+    "rollbackConfirm": "Basculer le Worker Cloudflare vers v{version} ?",
+    "rollbackDone": "Restauré vers v{version}. Rechargement…"
   },
   "autobackup": {
     "title": "Sauvegarde automatique",

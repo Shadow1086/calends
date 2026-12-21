@@ -32,8 +32,7 @@
     "monday": "Monday",
     "sunday": "Sunday",
     "telemetry": "Anonymous usage stats",
-    "telemetryForcedOff": "Off for this deployment",
-    "telemetryNote": "Only usage and version info is counted. Your subscriptions, amounts and ledger data are never collected."
+    "telemetryNote": "Only usage counts, version, language and deployment type are tracked."
   },
   "sidebar": {
     "thisMonth": "This month",
@@ -191,7 +190,10 @@
     "kind": {
       "email": {
         "name": "Email",
-        "help": "Sent via Cloudflare Email Sending; your domain must be verified on Cloudflare"
+        "help": "Uses Cloudflare Email Sending (EMAIL binding + MAIL_FROM) on Cloudflare, or SMTP_HOST environment variables on Docker / self-hosted installs.",
+        "readySmtp": "SMTP is configured (from {from}). Click Test to verify delivery.",
+        "readyCloudflare": "Cloudflare Email Sending is configured (from {from}). Click Test to verify delivery.",
+        "invalid": "Server email configuration error: {error}"
       },
       "telegram": {
         "chatIdPlaceholder": "Your user ID or group ID",
@@ -232,7 +234,7 @@
       "webhook": {
         "name": "Custom webhook",
         "header": "Extra header",
-        "help": "POST JSON: subject, intro, sections, text, markdown, url"
+        "help": "POST JSON: subject, intro, sections, text, markdown, html, inlineHtml, attachments, url"
       }
     }
   },
@@ -260,7 +262,10 @@
     "revoke": "Sign out",
     "revoked": "Signed out",
     "lastUsed": "Last used {time}",
+    "lastSynced": "Last synced {time}",
     "addedAt": "Added {time}",
+    "confirmRemove": "Remove?",
+    "removing": "Removing",
     "remove": "Remove",
     "rename": "Rename",
     "removed": "Removed",
@@ -290,7 +295,48 @@
     "passwordFoot": "At least 8 characters. Changing it signs out all devices except this one.",
     "currentPassword": "Current password",
     "newPassword": "New password",
-    "confirmPassword": "Confirm new password"
+    "confirmPassword": "Confirm new password",
+    "apps": {
+      "sectionTitle": "Device connections",
+      "foot": "Calends apps sync with this server using their own token. It only works for sync and can't access the web admin or AI tools.",
+      "name": "Name",
+      "generate": "Generate",
+      "cancel": "Cancel",
+      "done": "Done",
+      "server": "Server",
+      "token": "Token",
+      "tokenOnce": "Enter the server and token in the Calends app. The token is shown only once; tap to copy.",
+      "copied": "Copied",
+      "removed": "Removed",
+      "entry": "Connect Calends App",
+      "pair": "Connect phone",
+      "scan": "Open the Calends app on your phone and scan this code.",
+      "expiresIn": "Expires in {time}",
+      "expired": "This code has expired",
+      "regenerate": "New code",
+      "manual": "Enter code manually",
+      "backToQr": "Back to QR code",
+      "manualHint": "In the app, choose your own server, then tap to copy and paste.",
+      "copy": "Copy",
+      "code": "Pairing code",
+      "localHttpWarn": "HTTP sends your pairing code and ledger data unencrypted. Use it only on a trusted local network.",
+      "httpsWarn": "Public servers require HTTPS. Open this server over HTTPS and generate a new pairing code.",
+      "connected": "Connected {name}",
+      "advanced": "Generate a token manually",
+      "title": "Calends App",
+      "moveToBottom": "Move to bottom",
+      "movedToBottom": "Moved to the bottom of Settings—you can reopen it anytime.",
+      "connectDevice": "Connect device",
+      "pinToTop": "Move to top of Settings",
+      "download": "Get the app",
+      "syncDescription": "Sync your ledger on iPhone and iPad",
+      "dismiss": "Hide or collapse",
+      "hideEntry": "Hide",
+      "hidden": "Device connections hidden",
+      "restoreEntry": "Show device connections again",
+      "openInApp": "Open in Calends",
+      "link": "Pairing link"
+    }
   },
   "cat": {
     "title": "Categories",
@@ -493,7 +539,52 @@
     "howOther": "Upgrade where Calends is deployed; it can't update itself from here.",
     "backup": "Export a backup first.",
     "fullNotes": "Full release notes",
-    "allReleases": "All releases"
+    "allReleases": "All releases",
+    "auto": "Automatic updates",
+    "updating": "Updating…",
+    "rolledBackBadge": "Rolled back",
+    "installNow": "Update to v{version}",
+    "confirm": "Calends will back up your ledger, install v{version} and restart for a few seconds. Continue?",
+    "confirmOk": "Update now",
+    "building": "The release package is still building. Check again in a few minutes.",
+    "recheck": "Check again",
+    "reconnecting": "Restarting Calends… waiting for the new version to respond.",
+    "reloading": "Updated to v{version}. Reloading…",
+    "stayOpen": "The service will pause briefly during the update.",
+    "rolledBack": "Update to v{target} failed. Restored v{from} with your ledger intact.",
+    "updateFailed": "Update failed.",
+    "enableInstaller": "Run this command once to upgrade and enable in-app updates going forward.",
+    "basePathNote": "Subpath (BASE_PATH) deployments cannot use prebuilt one-click updates.",
+    "autoEnabled": "Automatic updates enabled",
+    "autoDisabled": "Automatic updates turned off",
+    "phase": {
+      "queued": "Preparing update…",
+      "checking": "Checking release manifest…",
+      "verifying": "Verifying release signature…",
+      "downloading": "Downloading package…",
+      "stopping": "Stopping service…",
+      "backing_up": "Backing up ledger…",
+      "installing": "Installing v{version}…",
+      "starting": "Starting new version…",
+      "verifying_health": "Verifying new version…"
+    },
+    "cfConfig": "Cloudflare updates",
+    "cfConfigured": "Configured",
+    "cfNotConfigured": "Not set",
+    "cfTitle": "Cloudflare update settings",
+    "cfHint": "Cloudflare Workers Scripts: Edit applies at the account level. For stricter D1 isolation, set CF_UPDATE_API_TOKEN as a Worker secret (or use a dedicated account and revoke after manual updates).",
+    "cfAccountId": "Account ID",
+    "cfScriptName": "Worker name",
+    "cfToken": "API token",
+    "cfTokenKept": "Saved; leave blank to keep existing token",
+    "cfSave": "Verify and save",
+    "cfSaved": "Cloudflare update settings saved",
+    "cfClear": "Clear",
+    "cfCleared": "Cloudflare update settings cleared",
+    "cfOpenConfig": "Configure Cloudflare token",
+    "rollbackNow": "Roll back to v{version}",
+    "rollbackConfirm": "Switch Cloudflare Worker traffic back to v{version}?",
+    "rollbackDone": "Rolled back to v{version}. Reloading…"
   },
   "autobackup": {
     "title": "Automatic backup",

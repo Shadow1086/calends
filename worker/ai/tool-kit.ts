@@ -1,5 +1,5 @@
 import { personSummary } from '../../shared/avatar.ts';
-import { addDays, addMonths, chargesBetween, todayIn, type Charge, validDay } from '../../shared/billing.ts';
+import { addDays, addMonths, chargesBetween, isPaidOnDay, nextChargeHorizon, todayIn, type Charge, validDay } from '../../shared/billing.ts';
 import { bundleView, resolveState } from '../../shared/bundle.ts';
 import { normName, peopleLedger } from '../../shared/people.ts';
 import type { AppState, BundleLink, Contract, Cycle, Payment, PaymentMethod, Person, ShareMember, Subscription } from '../../shared/types.ts';
@@ -28,6 +28,15 @@ export interface ToolCtx {
    */
   overlay?: Map<string, Subscription | null>;
   draftState?: Partial<AppState>;
+  /** 业务日期（YYYY-MM-DD）：同步重放离线操作时传操作当时的日期；不传按账本时区取今天 */
+  today?: string;
+  /** 批量执行（同步）：读写走同一份内存快照，整批最后一次提交；不传直接读写库 */
+  store?: LedgerStore;
+}
+
+export interface LedgerStore {
+  loadState(): Promise<AppState>;
+  saveLedgerEdit(patch: Partial<AppState>, deletedMethods: string[], deletedSubscriptions: string[]): Promise<void>;
 }
 
 export interface Tool {
@@ -41,12 +50,12 @@ export interface Tool {
 }
 
 export async function state(ctx: ToolCtx): Promise<{ st: AppState; today: string }> {
-  const st = { ...(await loadState(ctx.env, false)), ...ctx.draftState };
+  const st = { ...(await (ctx.store ? ctx.store.loadState() : loadState(ctx.env, false))), ...ctx.draftState };
   if (ctx.overlay?.size) {
     const subs = st.subscriptions.filter((s) => !ctx.overlay!.has(s.id)).concat([...ctx.overlay.values()].filter((s): s is Subscription => !!s));
     st.subscriptions = subs;
   }
-  return { st, today: todayIn(st.settings.timezone) };
+  return { st, today: ctx.today ?? todayIn(st.settings.timezone) };
 }
 
 export const candidates = (xs: Array<{ name: string; id: string }>) => xs.map((x) => t('mcp.item', { name: x.name, id: x.id })).join(t('mcp.sep'));
@@ -334,9 +343,9 @@ export async function persist(
           person_notice: t(dry ? 'mcp.label.createPerson' : 'mcp.label.createdPerson', { name: personCreation.name }),
         }
       : {}),
-    // 下次扣款只列真正要扣的钱：记在今天及以后的退款、补差、失败记录不算
-    next_charges: chargesBetween(afterView, today, addMonths(today, 13), today)
-      .filter((c) => !c.paidOn && !c.kind)
+    // 下次扣款只列真正要扣的钱：跳过今天已记下的付款以及退款、补差、失败记录，窗口覆盖多年周期与赠送期
+    next_charges: chargesBetween(afterView, today, nextChargeHorizon(afterView, today, 396), today)
+      .filter((c) => !c.paidOn && !c.kind && !isPaidOnDay(c, today))
       .slice(0, 3)
       .map((c) => ({ date: c.date, amount: round(c.amount), currency: c.currency })),
     ...extra,
@@ -375,7 +384,10 @@ export async function writeLedger(ctx: ToolCtx, st: AppState, w: LedgerWrite, pr
     return { dry_run: true, ...preview };
   }
   // 存储层会给订阅记 updatedAt：写副本，预览里的对象保持原样；带 rev 乐观锁防并发写破坏引用完整性
-  await saveLedgerEdit(ctx.env, { ...rest, subscriptions: subscriptions?.map((s) => ({ ...s })), methods }, deletedMethods, deletedSubscriptions, st.rev);
+  // （同步批量执行的内存快照由整批守卫提交，不再单独核对 rev）
+  const patch = { ...rest, subscriptions: subscriptions?.map((s) => ({ ...s })), methods };
+  if (ctx.store) await ctx.store.saveLedgerEdit(patch, deletedMethods, deletedSubscriptions);
+  else await saveLedgerEdit(ctx.env, patch, deletedMethods, deletedSubscriptions, st.rev);
   return { ok: true, ...preview };
 }
 

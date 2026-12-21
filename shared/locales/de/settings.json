@@ -32,8 +32,7 @@
     "monday": "Montag",
     "sunday": "Sonntag",
     "telemetry": "Anonyme Nutzungsstatistik",
-    "telemetryForcedOff": "Für diese Installation aus",
-    "telemetryNote": "Erfasst nur Nutzung und Versionsinfo. Deine Abos, Beträge und Kontodaten werden nie erfasst."
+    "telemetryNote": "Erfasst werden nur Nutzungshäufigkeit, Version, Sprache und Bereitstellungsart."
   },
   "sidebar": {
     "thisMonth": "Dieser Monat",
@@ -191,7 +190,10 @@
     "kind": {
       "email": {
         "name": "E-Mail",
-        "help": "Versand über Cloudflare Email Sending; deine Domain muss bei Cloudflare verifiziert sein"
+        "help": "Nutzt Cloudflare Email Sending (EMAIL-Binding + MAIL_FROM) auf Cloudflare oder SMTP_HOST-Umgebungsvariablen unter Docker / Self-Hosting.",
+        "readySmtp": "SMTP ist konfiguriert (Absender {from}). Klicke auf Testen, um den Versand zu prüfen.",
+        "readyCloudflare": "Cloudflare Email Sending ist konfiguriert (Absender {from}). Klicke auf Testen, um den Versand zu prüfen.",
+        "invalid": "Fehler in der Server-E-Mail-Konfiguration: {error}"
       },
       "telegram": {
         "chatIdPlaceholder": "Deine Benutzer- oder Gruppen-ID",
@@ -232,7 +234,7 @@
       "webhook": {
         "name": "Eigener Webhook",
         "header": "Zusätzlicher Header",
-        "help": "POST JSON: subject, intro, sections, text, markdown, url"
+        "help": "POST JSON: subject, intro, sections, text, markdown, html, inlineHtml, attachments, url"
       }
     }
   },
@@ -260,7 +262,10 @@
     "revoke": "Abmelden",
     "revoked": "Abgemeldet",
     "lastUsed": "Zuletzt verwendet {time}",
+    "lastSynced": "Zuletzt synchronisiert {time}",
     "addedAt": "Hinzugefügt {time}",
+    "confirmRemove": "Entfernen?",
+    "removing": "Entferne…",
     "remove": "Entfernen",
     "rename": "Umbenennen",
     "removed": "Entfernt",
@@ -290,7 +295,48 @@
     "passwordFoot": "Mindestens 8 Zeichen. Eine Änderung meldet alle Geräte außer diesem ab.",
     "currentPassword": "Aktuelles Passwort",
     "newPassword": "Neues Passwort",
-    "confirmPassword": "Neues Passwort bestätigen"
+    "confirmPassword": "Neues Passwort bestätigen",
+    "apps": {
+      "sectionTitle": "Geräteverbindungen",
+      "foot": "Calends-Apps synchronisieren mit diesem Server über ein eigenes Token. Es gilt nur für die Synchronisierung und hat keinen Zugriff auf die Weboberfläche oder KI-Tools.",
+      "name": "Name",
+      "generate": "Erzeugen",
+      "cancel": "Abbrechen",
+      "done": "Fertig",
+      "server": "Server",
+      "token": "Token",
+      "tokenOnce": "Gib Server und Token in der Calends-App ein. Das Token wird nur einmal angezeigt; tippen zum Kopieren.",
+      "copied": "Kopiert",
+      "removed": "Entfernt",
+      "entry": "Calends App verbinden",
+      "pair": "Telefon verbinden",
+      "scan": "Öffne die Calends-App auf deinem Telefon und scanne diesen Code.",
+      "expiresIn": "Läuft in {time} ab",
+      "expired": "Dieser Code ist abgelaufen",
+      "regenerate": "Neuer Code",
+      "manual": "Code manuell eingeben",
+      "backToQr": "Zurück zum QR-Code",
+      "manualHint": "Wähle in der App deinen eigenen Server und tippe zum Kopieren.",
+      "copy": "Kopieren",
+      "code": "Kopplungscode",
+      "localHttpWarn": "HTTP überträgt den Kopplungscode und die Daten deines Kontobuchs unverschlüsselt. Verwende es nur in einem vertrauenswürdigen lokalen Netzwerk.",
+      "httpsWarn": "Öffentliche Server erfordern HTTPS. Öffne diesen Server über HTTPS und erstelle einen neuen Kopplungscode.",
+      "connected": "{name} verbunden",
+      "advanced": "Token manuell erzeugen",
+      "title": "Calends App",
+      "moveToBottom": "Nach unten",
+      "movedToBottom": "Ans Ende der Einstellungen verschoben – jederzeit wieder verfügbar.",
+      "connectDevice": "Gerät verbinden",
+      "pinToTop": "Nach oben verschieben",
+      "download": "App herunterladen",
+      "syncDescription": "Dein Kassenbuch auf iPhone und iPad synchronisieren",
+      "dismiss": "Ausblenden oder einklappen",
+      "hideEntry": "Ausblenden",
+      "hidden": "Geräteverbindungen ausgeblendet",
+      "restoreEntry": "Geräteverbindungen wieder anzeigen",
+      "openInApp": "In Calends öffnen",
+      "link": "Kopplungslink"
+    }
   },
   "cat": {
     "title": "Kategorien",
@@ -493,7 +539,52 @@
     "howOther": "Dort aktualisieren, wo Calends läuft; hier ist kein direktes Update möglich.",
     "backup": "Vorher ein Backup exportieren.",
     "fullNotes": "Vollständige Versionshinweise",
-    "allReleases": "Alle Versionen"
+    "allReleases": "Alle Versionen",
+    "auto": "Automatische Updates",
+    "updating": "Wird aktualisiert…",
+    "rolledBackBadge": "Zurückgesetzt",
+    "installNow": "Auf v{version} aktualisieren",
+    "confirm": "Calends sichert dein Kassenbuch, installiert v{version} und startet kurz neu. Fortfahren?",
+    "confirmOk": "Jetzt aktualisieren",
+    "building": "Das Release-Paket wird noch erstellt. Bitte in ein paar Minuten erneut prüfen.",
+    "recheck": "Erneut prüfen",
+    "reconnecting": "Calends wird neu gestartet… warte auf die neue Version.",
+    "reloading": "Auf v{version} aktualisiert. Seite wird neu geladen…",
+    "stayOpen": "Der Dienst ist während des Updates kurz unterbrochen.",
+    "rolledBack": "Update auf v{target} fehlgeschlagen. v{from} wurde mit unveränderten Daten wiederhergestellt.",
+    "updateFailed": "Update fehlgeschlagen.",
+    "enableInstaller": "Führe diesen Befehl einmal aus, um zu aktualisieren und künftig Updates direkt in den Einstellungen zu nutzen.",
+    "basePathNote": "Subpfad-Installationen (BASE_PATH) unterstützen keine vorgefertigten Ein-Klick-Updates.",
+    "autoEnabled": "Automatische Updates aktiviert",
+    "autoDisabled": "Automatische Updates deaktiviert",
+    "phase": {
+      "queued": "Update wird vorbereitet…",
+      "checking": "Release-Manifest wird geprüft…",
+      "verifying": "Signatur wird überprüft…",
+      "downloading": "Paket wird heruntergeladen…",
+      "stopping": "Dienst wird gestoppt…",
+      "backing_up": "Daten werden gesichert…",
+      "installing": "v{version} wird installiert…",
+      "starting": "Neue Version wird gestartet…",
+      "verifying_health": "Neue Version wird geprüft…"
+    },
+    "cfConfig": "Cloudflare-Updates",
+    "cfConfigured": "Konfiguriert",
+    "cfNotConfigured": "Nicht eingerichtet",
+    "cfTitle": "Cloudflare-Update-Einstellungen",
+    "cfHint": "Workers Scripts: Edit gilt auf Cloudflare-Kontoebene. Um das Token nicht in D1 zu speichern, nutze das Worker-Secret CF_UPDATE_API_TOKEN oder ein eigenes Konto und widerrufe es nach manuellen Updates.",
+    "cfAccountId": "Account ID",
+    "cfScriptName": "Worker-Name",
+    "cfToken": "API-Token",
+    "cfTokenKept": "Gespeichert (leer lassen zum Behalten)",
+    "cfSave": "Prüfen und speichern",
+    "cfSaved": "Cloudflare-Update-Einstellungen gespeichert",
+    "cfClear": "Entfernen",
+    "cfCleared": "Cloudflare-Update-Einstellungen entfernt",
+    "cfOpenConfig": "Cloudflare-Token einrichten",
+    "rollbackNow": "Zurück zu v{version}",
+    "rollbackConfirm": "Cloudflare Worker zurück auf v{version} schalten?",
+    "rollbackDone": "Auf v{version} zurückgesetzt. Seite wird neu geladen…"
   },
   "autobackup": {
     "title": "Automatische Sicherung",
